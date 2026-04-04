@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
     secret_token: str = "change-me"
+    enable_swagger: bool = False
     together_api_key: str = ""
     together_model: str = "meta-llama/Llama-3.3-70B-Instruct-Turbo"
     mongo_uri: str = "mongodb://localhost:27017"

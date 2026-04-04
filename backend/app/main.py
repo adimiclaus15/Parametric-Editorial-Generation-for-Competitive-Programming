@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.config import settings as _settings
 from app.database import close_client, get_conversations_collection
 from app.routers import auth, editorials, messages
 
@@ -20,7 +21,6 @@ async def lifespan(app: FastAPI):
     yield
     await close_client()
 
-
 app = FastAPI(
     title="EditoriaLLM API",
     description=(
@@ -29,6 +29,9 @@ app = FastAPI(
     ),
     version="1.0.0",
     lifespan=lifespan,
+    docs_url="/docs" if _settings.enable_swagger else None,
+    redoc_url="/redoc" if _settings.enable_swagger else None,
+    openapi_url="/openapi.json" if _settings.enable_swagger else None,
 )
 
 app.add_middleware(
