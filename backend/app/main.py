@@ -34,9 +34,9 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://localhost:3000"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "DELETE"],
+    allow_headers=["Content-Type"],
 )
 
 app.include_router(auth.router)
@@ -50,7 +50,13 @@ if _DIST.is_dir():
 
     @app.get("/{full_path:path}", include_in_schema=False)
     async def spa_fallback(full_path: str) -> FileResponse:
-        candidate = _DIST / full_path
+        try:
+            candidate = (_DIST / full_path).resolve()
+            _DIST.resolve()
+            # Reject anything that escapes the dist directory
+            candidate.relative_to(_DIST.resolve())
+        except ValueError:
+            return FileResponse(_DIST / "index.html")
         if candidate.is_file():
             return FileResponse(candidate)
         return FileResponse(_DIST / "index.html")
