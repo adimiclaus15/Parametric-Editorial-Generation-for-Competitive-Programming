@@ -1,0 +1,63 @@
+import { FormGroup, HTMLSelect, InputGroup } from '@blueprintjs/core'
+import type { Parameters } from '../../types/api'
+import type { ModelInfo } from '../../types/api'
+
+interface Props {
+  parameters: Parameters
+  models: ModelInfo[]
+  onChange: (p: Parameters) => void
+  disabled?: boolean
+}
+
+const LENGTH_OPTIONS = [
+  { label: 'Short', value: 'short' },
+  { label: 'Medium', value: 'medium' },
+  { label: 'Long', value: 'long' },
+]
+
+export function ParametersForm({ parameters, models, onChange, disabled }: Props) {
+  const set = (patch: Partial<Parameters>) => onChange({ ...parameters, ...patch })
+
+  return (
+    <>
+      <FormGroup label="Model" style={{ marginBottom: 12 }}>
+        <HTMLSelect
+          value={parameters.model}
+          onChange={(e) => set({ model: e.target.value })}
+          disabled={disabled}
+          fill
+        >
+          {models.map((m) => (
+            <option key={m.id} value={m.id} title={m.description}>
+              {m.name}
+            </option>
+          ))}
+        </HTMLSelect>
+      </FormGroup>
+
+      <FormGroup label="Length" style={{ marginBottom: 12 }}>
+        <HTMLSelect
+          value={parameters.length}
+          onChange={(e) => set({ length: e.target.value as Parameters['length'] })}
+          disabled={disabled}
+          fill
+        >
+          {LENGTH_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </HTMLSelect>
+      </FormGroup>
+
+      <FormGroup label="Language" style={{ marginBottom: 12 }}>
+        <InputGroup
+          value={parameters.language}
+          onChange={(e) => set({ language: e.target.value })}
+          placeholder="e.g. English, Romanian..."
+          disabled={disabled}
+        />
+      </FormGroup>
+    </>
+  )
+}

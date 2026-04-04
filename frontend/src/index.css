@@ -1,0 +1,44 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--bp-surface-background-color-default-rest, #f6f7f9);
+}
+
+/* Propagate theme text color to plain HTML elements */
+body { color: #1c2127; }
+[data-bp-color-scheme=dark] body { color: #f6f7f9; }
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track { background: transparent; }
+
+::-webkit-scrollbar-thumb {
+  background: var(--bp-surface-border-color-default, #c5cbd3);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--bp-surface-border-color-strong, #8f99a8);
+}
+
+/* Navbar dark theme (data-bp-color-scheme doesn't trigger bp6-dark rules) */
+[data-bp-color-scheme=dark] .bp6-navbar {
+  background-color: #252a31;
+  color: #f6f7f9;
+}
+[data-bp-color-scheme=dark] .bp6-navbar-heading {
+  color: #f6f7f9;
+}
+
+/* Resize handle hover highlight */
+[data-panel-resize-handle-id]:hover,
+[data-panel-resize-handle-id][data-resize-handle-active] {
+  background: #2d72d2 !important;
+}
