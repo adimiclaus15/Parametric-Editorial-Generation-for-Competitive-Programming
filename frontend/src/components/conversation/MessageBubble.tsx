@@ -7,6 +7,7 @@ interface Props {
 
 export function MessageBubble({ message }: Props) {
   const isUser = message.role === 'user'
+  const isError = message.error === true
 
   return (
     <div
@@ -21,15 +22,15 @@ export function MessageBubble({ message }: Props) {
         <span style={{ fontSize: 11, color: '#5c7080' }}>
           {new Date(message.timestamp).toLocaleTimeString()}
         </span>
-        {message.generated && (
+        {message.generated && !isError && (
           <Tag minimal style={{ fontSize: 10 }}>auto</Tag>
         )}
         <Tag
           minimal
-          intent={isUser ? 'primary' : 'success'}
+          intent={isError ? 'danger' : isUser ? 'primary' : 'success'}
           style={{ fontSize: 10 }}
         >
-          {isUser ? 'You' : 'AI'}
+          {isError ? 'Error' : isUser ? 'You' : 'AI'}
         </Tag>
       </div>
       <div
@@ -37,16 +38,14 @@ export function MessageBubble({ message }: Props) {
           maxWidth: '80%',
           padding: '8px 12px',
           borderRadius: 6,
-          background: isUser ? '#2d72d2' : '#2f343c',
-          color: isUser ? '#fff' : '#f5f8fa',
+          background: isError ? '#ac2f33' : isUser ? '#2d72d2' : '#2f343c',
+          color: '#fff',
           fontSize: 13,
           whiteSpace: 'pre-wrap',
           wordBreak: 'break-word',
         }}
       >
-        {message.content.length > 300
-          ? message.content.slice(0, 300) + '…'
-          : message.content}
+        {message.content}
       </div>
     </div>
   )
