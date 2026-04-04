@@ -16,7 +16,7 @@ import {
 
 export function ConversationPage() {
   const token = useAuthStore((s) => s.token!)
-  const { conversation, models, update } = useConversationsStore()
+  const { conversation, models, update, appendErrorMessage } = useConversationsStore()
   const initialLoadDone = useRef(false)
   const setLoading = (v: boolean) => update({ isLoading: v })
 
@@ -65,6 +65,7 @@ export function ConversationPage() {
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Unknown error'
       AppToaster.show({ message: `Failed to generate: ${msg}`, intent: Intent.DANGER })
+      appendErrorMessage(`Failed to generate editorial: ${msg}`)
     } finally {
       setLoading(false)
     }
@@ -79,6 +80,7 @@ export function ConversationPage() {
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Unknown error'
       AppToaster.show({ message: `Failed to regenerate: ${msg}`, intent: Intent.DANGER })
+      appendErrorMessage(`Failed to regenerate editorial: ${msg}`)
     } finally {
       setLoading(false)
     }
@@ -93,6 +95,7 @@ export function ConversationPage() {
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Unknown error'
       AppToaster.show({ message: `Failed to send: ${msg}`, intent: Intent.DANGER })
+      appendErrorMessage(`Failed to send message: ${msg}`)
     } finally {
       setLoading(false)
     }

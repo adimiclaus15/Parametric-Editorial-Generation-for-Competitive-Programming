@@ -1,15 +1,19 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.database import close_client, get_conversations_collection
 from app.routers import auth, editorials, messages
 
+_DIST = Path(__file__).parent.parent.parent / "frontend" / "dist"
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Ensure MongoDB index on startup
     col = get_conversations_collection()
     await col.create_index("conversation_id", unique=True)
     await col.create_index([("created_at", -1)])
@@ -39,7 +43,18 @@ app.include_router(auth.router)
 app.include_router(editorials.router)
 app.include_router(messages.router)
 
+# Serve the built frontend if the dist directory exists.
+# All non-API routes fall through to index.html (SPA routing).
+if _DIST.is_dir():
+    app.mount("/assets", StaticFiles(directory=_DIST / "assets"), name="assets")
 
-@app.get("/", include_in_schema=False)
-async def root() -> dict:
-    return {"message": "EditoriaLLM API — see /docs for Swagger UI"}
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def spa_fallback(full_path: str) -> FileResponse:
+        candidate = _DIST / full_path
+        if candidate.is_file():
+            return FileResponse(candidate)
+        return FileResponse(_DIST / "index.html")
+else:
+    @app.get("/", include_in_schema=False)
+    async def root() -> dict:
+        return {"message": "EditoriaLLM API — see /docs for Swagger UI"}

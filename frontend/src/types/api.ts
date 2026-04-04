@@ -19,6 +19,7 @@ export interface Message {
   content: string
   timestamp: string
   generated: boolean
+  error?: boolean  // local-only flag, not persisted to backend
 }
 
 export interface EditorialSummary {

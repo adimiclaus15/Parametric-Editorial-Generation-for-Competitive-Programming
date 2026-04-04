@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { EditorialFull, FileAttachment, ModelInfo, Parameters } from '../types/api'
+import type { EditorialFull, FileAttachment, Message, ModelInfo, Parameters } from '../types/api'
 
 export interface ConversationState {
   conversationId: string | null
@@ -21,6 +21,7 @@ interface ConversationsStore {
   setModels: (models: ModelInfo[]) => void
   update: (patch: Partial<ConversationState>) => void
   reset: () => void
+  appendErrorMessage: (text: string) => void
 }
 
 function defaultConversation(model = ''): ConversationState {
@@ -52,4 +53,19 @@ export const useConversationsStore = create<ConversationsStore>((set) => ({
 
   reset: () =>
     set((s) => ({ conversation: defaultConversation(s.models[0]?.id ?? '') })),
+
+  appendErrorMessage: (text) =>
+    set((s) => {
+      const errorMsg: Message = {
+        role: 'assistant',
+        content: text,
+        timestamp: new Date().toISOString(),
+        generated: true,
+        error: true,
+      }
+      const editorial = s.conversation.editorial
+        ? { ...s.conversation.editorial, messages: [...s.conversation.editorial.messages, errorMsg] }
+        : { conversation_id: '', created_at: '', updated_at: '', files: [], parameters: s.conversation.parameters, messages: [errorMsg], latest_editorial: '' }
+      return { conversation: { ...s.conversation, editorial } }
+    }),
 }))
