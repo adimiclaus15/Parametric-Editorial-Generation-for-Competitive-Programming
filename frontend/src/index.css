@@ -37,6 +37,9 @@ body { color: #1c2127; }
   color: #f6f7f9;
 }
 
+/* KaTeX dark mode: inherit text color so math isn't black-on-dark */
+[data-bp-color-scheme=dark] .katex { color: inherit; }
+
 /* Resize handle hover highlight */
 [data-panel-resize-handle-id]:hover,
 [data-panel-resize-handle-id][data-resize-handle-active] {

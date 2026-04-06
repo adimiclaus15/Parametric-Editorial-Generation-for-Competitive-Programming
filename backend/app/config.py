@@ -6,6 +6,7 @@ class Settings(BaseSettings):
 
     secret_token: str = "change-me"
     enable_swagger: bool = False
+    rate_limit_per_hour: int = 200
     together_api_key: str = ""
     together_model: str = "meta-llama/Llama-3.3-70B-Instruct-Turbo"
     mongo_uri: str = "mongodb://localhost:27017"

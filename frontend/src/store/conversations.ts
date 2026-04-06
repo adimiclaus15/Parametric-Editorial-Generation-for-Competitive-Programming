@@ -9,6 +9,8 @@ export interface ConversationState {
   isLoading: boolean
 }
 
+const LAST_MODEL_KEY = 'editoriallm_last_model'
+
 const DEFAULT_PARAMS: Parameters = {
   length: 'medium',
   language: 'English',
@@ -21,6 +23,7 @@ interface ConversationsStore {
   setModels: (models: ModelInfo[]) => void
   update: (patch: Partial<ConversationState>) => void
   reset: () => void
+  appendMessage: (msg: Omit<Message, 'timestamp'>) => void
   appendErrorMessage: (text: string) => void
 }
 
@@ -35,11 +38,13 @@ function defaultConversation(model = ''): ConversationState {
 }
 
 export const useConversationsStore = create<ConversationsStore>((set) => ({
-  conversation: defaultConversation(),
+  conversation: defaultConversation(localStorage.getItem(LAST_MODEL_KEY) ?? ''),
   models: [],
 
   setModels: (models) => {
-    const defaultModel = models[0]?.id ?? ''
+    const saved = localStorage.getItem(LAST_MODEL_KEY)
+    const validSaved = saved && models.some((m) => m.id === saved) ? saved : null
+    const defaultModel = validSaved ?? models[0]?.id ?? ''
     set((s) => ({
       models,
       conversation: s.conversation.parameters.model
@@ -49,10 +54,28 @@ export const useConversationsStore = create<ConversationsStore>((set) => ({
   },
 
   update: (patch) =>
-    set((s) => ({ conversation: { ...s.conversation, ...patch } })),
+    set((s) => {
+      if (patch.parameters?.model) {
+        localStorage.setItem(LAST_MODEL_KEY, patch.parameters.model)
+      }
+      return { conversation: { ...s.conversation, ...patch } }
+    }),
 
   reset: () =>
-    set((s) => ({ conversation: defaultConversation(s.models[0]?.id ?? '') })),
+    set((s) => {
+      const saved = localStorage.getItem(LAST_MODEL_KEY)
+      const model = (saved && s.models.some((m) => m.id === saved)) ? saved : s.models[0]?.id ?? ''
+      return { conversation: defaultConversation(model) }
+    }),
+
+  appendMessage: (msg) =>
+    set((s) => {
+      const full: Message = { ...msg, timestamp: new Date().toISOString() }
+      const editorial = s.conversation.editorial
+        ? { ...s.conversation.editorial, messages: [...s.conversation.editorial.messages, full] }
+        : { conversation_id: '', created_at: '', updated_at: '', files: [], parameters: s.conversation.parameters, messages: [full], latest_editorial: '' }
+      return { conversation: { ...s.conversation, editorial } }
+    }),
 
   appendErrorMessage: (text) =>
     set((s) => {

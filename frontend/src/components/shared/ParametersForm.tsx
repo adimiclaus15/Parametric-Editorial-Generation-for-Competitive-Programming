@@ -1,4 +1,4 @@
-import { FormGroup, HTMLSelect, InputGroup } from '@blueprintjs/core'
+import { FormGroup, HTMLSelect } from '@blueprintjs/core'
 import type { Parameters } from '../../types/api'
 import type { ModelInfo } from '../../types/api'
 
@@ -14,6 +14,8 @@ const LENGTH_OPTIONS = [
   { label: 'Medium', value: 'medium' },
   { label: 'Long', value: 'long' },
 ]
+
+const LANGUAGE_OPTIONS = ['English', 'Romanian']
 
 export function ParametersForm({ parameters, models, onChange, disabled }: Props) {
   const set = (patch: Partial<Parameters>) => onChange({ ...parameters, ...patch })
@@ -51,12 +53,16 @@ export function ParametersForm({ parameters, models, onChange, disabled }: Props
       </FormGroup>
 
       <FormGroup label="Language" style={{ marginBottom: 12 }}>
-        <InputGroup
+        <HTMLSelect
           value={parameters.language}
           onChange={(e) => set({ language: e.target.value })}
-          placeholder="e.g. English, Romanian..."
           disabled={disabled}
-        />
+          fill
+        >
+          {LANGUAGE_OPTIONS.map((l) => (
+            <option key={l} value={l}>{l}</option>
+          ))}
+        </HTMLSelect>
       </FormGroup>
     </>
   )

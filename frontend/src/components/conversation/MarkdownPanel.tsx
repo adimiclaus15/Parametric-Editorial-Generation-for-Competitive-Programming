@@ -1,5 +1,8 @@
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import remarkMath from 'remark-math'
+import rehypeKatex from 'rehype-katex'
+import 'katex/dist/katex.min.css'
 import { NonIdealState, Spinner } from '@blueprintjs/core'
 
 interface Props {
@@ -34,7 +37,8 @@ export function MarkdownPanel({ markdown, loading }: Props) {
       )}
       {markdown && (
         <ReactMarkdown
-          remarkPlugins={[remarkGfm]}
+          remarkPlugins={[remarkGfm, remarkMath]}
+          rehypePlugins={[rehypeKatex]}
           components={{
             h1: ({ children }) => <h1 style={{ borderBottom: '1px solid #394b59', paddingBottom: 8, marginTop: 0 }}>{children}</h1>,
             h2: ({ children }) => <h2 style={{ borderBottom: '1px solid #394b59', paddingBottom: 6 }}>{children}</h2>,

@@ -1,22 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, InputGroup, Intent, NonIdealState, Spinner } from '@blueprintjs/core'
+import { Button, InputGroup, Intent, NonIdealState } from '@blueprintjs/core'
 import { MessageBubble } from './MessageBubble'
+import { ThinkingBubble } from './ThinkingBubble'
 import type { ConversationState } from '../../store/conversations'
+import type { ModelInfo } from '../../types/api'
 
 interface Props {
   conversation: ConversationState
+  models: ModelInfo[]
   onSendMessage: (text: string) => void
 }
 
-export function ChatPanel({ conversation, onSendMessage }: Props) {
+export function ChatPanel({ conversation, models, onSendMessage }: Props) {
   const [input, setInput] = useState('')
   const bottomRef = useRef<HTMLDivElement>(null)
 
   const messages = conversation.editorial?.messages ?? []
 
+  const modelNameMap = Object.fromEntries(models.map((m) => [m.id, m.name]))
+
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages.length])
+  }, [messages.length, conversation.isLoading])
 
   const handleSend = () => {
     const text = input.trim()
@@ -43,13 +48,13 @@ export function ChatPanel({ conversation, onSendMessage }: Props) {
           />
         )}
         {messages.map((m, i) => (
-          <MessageBubble key={i} message={m} />
+          <MessageBubble
+            key={i}
+            message={m}
+            modelName={m.model ? modelNameMap[m.model] : undefined}
+          />
         ))}
-        {conversation.isLoading && (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: 16 }}>
-            <Spinner size={20} />
-          </div>
-        )}
+        {conversation.isLoading && <ThinkingBubble />}
         <div ref={bottomRef} />
       </div>
 

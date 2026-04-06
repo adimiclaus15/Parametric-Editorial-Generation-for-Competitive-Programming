@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import axios from 'axios'
 import { AppToaster } from '../../AppToaster'
 import { Intent } from '@blueprintjs/core'
 import { Panel, Group, Separator } from 'react-resizable-panels'
@@ -16,7 +17,7 @@ import {
 
 export function ConversationPage() {
   const token = useAuthStore((s) => s.token!)
-  const { conversation, models, update, appendErrorMessage } = useConversationsStore()
+  const { conversation, models, update, appendMessage, appendErrorMessage } = useConversationsStore()
   const initialLoadDone = useRef(false)
   const setLoading = (v: boolean) => update({ isLoading: v })
 
@@ -57,13 +58,17 @@ export function ConversationPage() {
   }, [conversation.conversationId])
 
   const handleGenerate = async () => {
+    const userText = conversation.parameters.message?.trim() || 'Please write an editorial for this problem.'
+    appendMessage({ role: 'user', content: userText, generated: true })
     setLoading(true)
     try {
       const id = await generateNewEditorial(token, conversation.files, conversation.parameters)
       update({ conversationId: id })
       await refreshEditorial(id)
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Unknown error'
+      const msg = axios.isAxiosError(e) && e.response?.data?.detail
+        ? e.response.data.detail
+        : e instanceof Error ? e.message : 'Unknown error'
       AppToaster.show({ message: `Failed to generate: ${msg}`, intent: Intent.DANGER })
       appendErrorMessage(`Failed to generate editorial: ${msg}`)
     } finally {
@@ -78,7 +83,9 @@ export function ConversationPage() {
       await regenerateEditorial(token, conversation.conversationId, conversation.parameters)
       await refreshEditorial(conversation.conversationId)
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Unknown error'
+      const msg = axios.isAxiosError(e) && e.response?.data?.detail
+        ? e.response.data.detail
+        : e instanceof Error ? e.message : 'Unknown error'
       AppToaster.show({ message: `Failed to regenerate: ${msg}`, intent: Intent.DANGER })
       appendErrorMessage(`Failed to regenerate editorial: ${msg}`)
     } finally {
@@ -88,12 +95,15 @@ export function ConversationPage() {
 
   const handleSendMessage = async (text: string) => {
     if (!conversation.conversationId) return
+    appendMessage({ role: 'user', content: text, generated: false })
     setLoading(true)
     try {
       await sendMessage(token, conversation.conversationId, text)
       await refreshEditorial(conversation.conversationId)
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Unknown error'
+      const msg = axios.isAxiosError(e) && e.response?.data?.detail
+        ? e.response.data.detail
+        : e instanceof Error ? e.message : 'Unknown error'
       AppToaster.show({ message: `Failed to send: ${msg}`, intent: Intent.DANGER })
       appendErrorMessage(`Failed to send message: ${msg}`)
     } finally {
@@ -128,7 +138,7 @@ export function ConversationPage() {
       <Separator style={separatorStyle} />
 
       <Panel id="chat" defaultSize={30} minSize={18}>
-        <ChatPanel conversation={conversation} onSendMessage={handleSendMessage} />
+        <ChatPanel conversation={conversation} models={models} onSendMessage={handleSendMessage} />
       </Panel>
 
       <Separator style={separatorStyle} />

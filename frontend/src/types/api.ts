@@ -19,7 +19,8 @@ export interface Message {
   content: string
   timestamp: string
   generated: boolean
-  error?: boolean  // local-only flag, not persisted to backend
+  error?: boolean   // local-only flag, not persisted to backend
+  model?: string    // model that generated this message (assistant only)
 }
 
 export interface EditorialSummary {
