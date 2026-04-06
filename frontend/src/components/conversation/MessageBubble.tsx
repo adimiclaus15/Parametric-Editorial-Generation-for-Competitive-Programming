@@ -55,8 +55,8 @@ export function MessageBubble({ message, modelName }: Props) {
           maxWidth: '80%',
           padding: '8px 12px',
           borderRadius: 6,
-          background: isError ? '#ac2f33' : isUser ? '#2d72d2' : '#2f343c',
-          color: '#fff',
+          background: isError ? 'var(--bubble-error-bg)' : isUser ? 'var(--bubble-user-bg)' : 'var(--bubble-ai-bg)',
+          color: isError ? 'var(--bubble-error-color)' : isUser ? 'var(--bubble-user-color)' : 'var(--bubble-ai-color)',
           fontSize: FONT_SIZE,
           lineHeight: LINE_HEIGHT,
           wordBreak: 'break-word',
@@ -82,20 +82,20 @@ export function MessageBubble({ message, modelName }: Props) {
               remarkPlugins={[remarkGfm, remarkMath]}
               rehypePlugins={[rehypeKatex]}
               components={{
-                h1: ({ children }) => <h1 style={{ borderBottom: '1px solid #394b59', paddingBottom: 8, marginTop: 0 }}>{children}</h1>,
-                h2: ({ children }) => <h2 style={{ borderBottom: '1px solid #394b59', paddingBottom: 6 }}>{children}</h2>,
+                h1: ({ children }) => <h1 style={{ borderBottom: '1px solid var(--md-border)', paddingBottom: 8, marginTop: 0 }}>{children}</h1>,
+                h2: ({ children }) => <h2 style={{ borderBottom: '1px solid var(--md-border)', paddingBottom: 6 }}>{children}</h2>,
                 code: ({ children, className }) => {
                   const isBlock = className?.startsWith('language-')
                   return isBlock ? (
-                    <pre style={{ background: '#161d27', padding: 16, borderRadius: 6, overflowX: 'auto', fontSize: 13 }}>
+                    <pre style={{ background: 'var(--md-code-bg)', color: 'var(--md-code-color)', padding: 16, borderRadius: 6, overflowX: 'auto', fontSize: 13 }}>
                       <code>{children}</code>
                     </pre>
                   ) : (
-                    <code style={{ background: '#161d27', padding: '2px 6px', borderRadius: 3, fontSize: 12 }}>{children}</code>
+                    <code style={{ background: 'var(--md-code-bg)', color: 'var(--md-code-color)', padding: '2px 6px', borderRadius: 3, fontSize: 12 }}>{children}</code>
                   )
                 },
                 blockquote: ({ children }) => (
-                  <blockquote style={{ borderLeft: '3px solid #394b59', margin: '16px 0', paddingLeft: 16, color: '#abb3bf' }}>
+                  <blockquote style={{ borderLeft: '3px solid var(--md-border)', margin: '16px 0', paddingLeft: 16, color: 'var(--md-muted)' }}>
                     {children}
                   </blockquote>
                 ),

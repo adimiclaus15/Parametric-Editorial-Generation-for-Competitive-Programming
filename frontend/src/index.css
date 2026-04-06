@@ -37,8 +37,36 @@ body { color: #1c2127; }
   color: #f6f7f9;
 }
 
-/* KaTeX dark mode: inherit text color so math isn't black-on-dark */
-[data-bp-color-scheme=dark] .katex { color: inherit; }
+/* Markdown theme variables */
+:root {
+  --md-code-bg: #e8ecf0;
+  --md-code-color: #1c2127;
+  --md-border: #c5cbd3;
+  --md-muted: #5c7080;
+
+  --bubble-ai-bg: #dce5ef;
+  --bubble-ai-color: #1c2127;
+  --bubble-user-bg: #2d72d2;
+  --bubble-user-color: #fff;
+  --bubble-error-bg: #cd4246;
+  --bubble-error-color: #fff;
+}
+[data-bp-color-scheme=dark] {
+  --md-code-bg: #161d27;
+  --md-code-color: #f6f7f9;
+  --md-border: #394b59;
+  --md-muted: #8f99a8;
+
+  --bubble-ai-bg: #2f343c;
+  --bubble-ai-color: #f6f7f9;
+  --bubble-user-bg: #2d72d2;
+  --bubble-user-color: #fff;
+  --bubble-error-bg: #ac2f33;
+  --bubble-error-color: #fff;
+}
+
+/* KaTeX: inherit text color so math isn't black-on-dark */
+.katex { color: inherit; }
 
 /* Resize handle hover highlight */
 [data-panel-resize-handle-id]:hover,
