@@ -38,6 +38,7 @@ const EMPTY_DRAFT: DraftFile = { type: 'C++', description: '', content: '' }
 export function LeftPanel({ conversation, models, onUpdate, onGenerate, onRegenerate }: Props) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [statementDialogOpen, setStatementDialogOpen] = useState(false)
+  const [regenerateDialogOpen, setRegenerateDialogOpen] = useState(false)
   const [statementDraft, setStatementDraft] = useState('')
   const [draft, setDraft] = useState<DraftFile>(EMPTY_DRAFT)
   const [editingIndex, setEditingIndex] = useState<number | null>(null)
@@ -115,7 +116,16 @@ export function LeftPanel({ conversation, models, onUpdate, onGenerate, onRegene
 
   const handleRegenerate = () => {
     onUpdate({ parameters: { ...conversation.parameters, message: guidelines.trim() || undefined } })
-    onRegenerate()
+    setRegenerateDialogOpen(true)
+  }
+
+  const confirmRegenerate = (replace: boolean) => {
+    setRegenerateDialogOpen(false)
+    if (replace) {
+      onRegenerate()
+    } else {
+      onGenerate()
+    }
   }
 
   return (
@@ -250,6 +260,29 @@ export function LeftPanel({ conversation, models, onUpdate, onGenerate, onRegene
               <Button intent={Intent.PRIMARY} onClick={confirmAddStatement} disabled={!statementDraft.trim()}>
                 {statementFile ? 'Update statement' : 'Add statement'}
               </Button>
+            </>
+          }
+        />
+      </Dialog>
+
+      {/* Regenerate confirmation dialog */}
+      <Dialog
+        isOpen={regenerateDialogOpen}
+        onClose={() => setRegenerateDialogOpen(false)}
+        title="Regenerate editorial"
+        style={{ width: 420 }}
+      >
+        <DialogBody>
+          <p style={{ margin: 0 }}>
+            Do you want to replace the existing editorial in this conversation, or start a brand new conversation?
+          </p>
+        </DialogBody>
+        <DialogFooter
+          actions={
+            <>
+              <Button onClick={() => setRegenerateDialogOpen(false)}>Cancel</Button>
+              <Button onClick={() => confirmRegenerate(false)}>New conversation</Button>
+              <Button intent={Intent.WARNING} onClick={() => confirmRegenerate(true)}>Replace existing</Button>
             </>
           }
         />

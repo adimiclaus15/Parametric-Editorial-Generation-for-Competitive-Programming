@@ -1,13 +1,27 @@
-import { Tag } from '@blueprintjs/core'
+import { useState } from 'react'
+import { Tag, Dialog, DialogBody } from '@blueprintjs/core'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import remarkMath from 'remark-math'
+import rehypeKatex from 'rehype-katex'
 import type { Message } from '../../types/api'
+
+const CLAMP_LINES = 3
+const LINE_HEIGHT = 1.5  // must match the style below
+const FONT_SIZE = 13     // px
 
 interface Props {
   message: Message
+  modelName?: string  // display name looked up from models list
 }
 
-export function MessageBubble({ message }: Props) {
+export function MessageBubble({ message, modelName }: Props) {
   const isUser = message.role === 'user'
   const isError = message.error === true
+  const isAssistant = !isUser && !isError
+  const [open, setOpen] = useState(false)
+
+  const label = isError ? 'Error' : isUser ? 'You' : (modelName ?? message.model ?? 'AI')
 
   return (
     <div
@@ -29,24 +43,69 @@ export function MessageBubble({ message }: Props) {
           minimal
           intent={isError ? 'danger' : isUser ? 'primary' : 'success'}
           style={{ fontSize: 10 }}
+          title={isAssistant ? (message.model ?? '') : undefined}
         >
-          {isError ? 'Error' : isUser ? 'You' : 'AI'}
+          {label}
         </Tag>
       </div>
+
       <div
+        onClick={isAssistant ? () => setOpen(true) : undefined}
         style={{
           maxWidth: '80%',
           padding: '8px 12px',
           borderRadius: 6,
           background: isError ? '#ac2f33' : isUser ? '#2d72d2' : '#2f343c',
           color: '#fff',
-          fontSize: 13,
-          whiteSpace: 'pre-wrap',
+          fontSize: FONT_SIZE,
+          lineHeight: LINE_HEIGHT,
           wordBreak: 'break-word',
+          cursor: isAssistant ? 'pointer' : 'default',
+          overflow: 'hidden',
+          ...(isAssistant
+            ? { maxHeight: `${CLAMP_LINES * LINE_HEIGHT * FONT_SIZE}px` }
+            : { whiteSpace: 'pre-wrap' }),
         }}
       >
         {message.content}
       </div>
+
+      {isAssistant && (
+        <Dialog
+          isOpen={open}
+          onClose={() => setOpen(false)}
+          title={modelName ?? message.model ?? 'AI response'}
+          style={{ width: '70vw', maxWidth: 900 }}
+        >
+          <DialogBody style={{ maxHeight: '75vh', overflowY: 'auto' }}>
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm, remarkMath]}
+              rehypePlugins={[rehypeKatex]}
+              components={{
+                h1: ({ children }) => <h1 style={{ borderBottom: '1px solid #394b59', paddingBottom: 8, marginTop: 0 }}>{children}</h1>,
+                h2: ({ children }) => <h2 style={{ borderBottom: '1px solid #394b59', paddingBottom: 6 }}>{children}</h2>,
+                code: ({ children, className }) => {
+                  const isBlock = className?.startsWith('language-')
+                  return isBlock ? (
+                    <pre style={{ background: '#161d27', padding: 16, borderRadius: 6, overflowX: 'auto', fontSize: 13 }}>
+                      <code>{children}</code>
+                    </pre>
+                  ) : (
+                    <code style={{ background: '#161d27', padding: '2px 6px', borderRadius: 3, fontSize: 12 }}>{children}</code>
+                  )
+                },
+                blockquote: ({ children }) => (
+                  <blockquote style={{ borderLeft: '3px solid #394b59', margin: '16px 0', paddingLeft: 16, color: '#abb3bf' }}>
+                    {children}
+                  </blockquote>
+                ),
+              }}
+            >
+              {message.content}
+            </ReactMarkdown>
+          </DialogBody>
+        </Dialog>
+      )}
     </div>
   )
 }

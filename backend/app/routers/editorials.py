@@ -1,6 +1,10 @@
+import logging
+
 from fastapi import APIRouter, HTTPException, Query
 
 from app.models.requests import GenerateNewEditorialRequest, RegenerateExistingEditorialRequest
+
+logger = logging.getLogger(__name__)
 from app.models.responses import (
     AllEditorialsResponse,
     EditorialResponse,
@@ -11,6 +15,7 @@ from app.models.responses import (
 from app.routers.auth import verify_token
 from app.services import conversation as conv_service
 from app.services.llm import AVAILABLE_MODELS
+from app.services.rate_limiter import check_rate_limit
 
 router = APIRouter(prefix="/api", tags=["editorials"])
 
@@ -33,9 +38,11 @@ async def list_models(token: str = Query()) -> ModelsResponse:
 )
 async def generate_new_editorial(body: GenerateNewEditorialRequest) -> NewEditorialResponse:
     verify_token(body.token)
+    check_rate_limit()
     try:
         conversation = await conv_service.create_conversation(body.files, body.parameters)
     except Exception as exc:
+        logger.exception("create_conversation failed")
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     return NewEditorialResponse(conversation_id=conversation.conversation_id)
 
@@ -47,11 +54,13 @@ async def generate_new_editorial(body: GenerateNewEditorialRequest) -> NewEditor
 )
 async def regenerate_existing_editorial(body: RegenerateExistingEditorialRequest) -> NewEditorialResponse:
     verify_token(body.token)
+    check_rate_limit()
     try:
         conversation = await conv_service.regenerate_editorial(body.conversation_id, body.parameters)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except Exception as exc:
+        logger.exception("regenerate_editorial failed")
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     return NewEditorialResponse(conversation_id=conversation.conversation_id)
 
