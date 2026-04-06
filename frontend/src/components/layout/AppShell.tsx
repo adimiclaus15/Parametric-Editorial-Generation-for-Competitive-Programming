@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   Button,
+  ButtonGroup,
   Dialog,
   DialogBody,
   DialogFooter,
@@ -12,13 +13,21 @@ import {
 import { ConversationPage } from '../conversation/ConversationPage'
 import { useConversationsStore } from '../../store/conversations'
 import { useAuthStore } from '../../store/auth'
+import { useThemeStore, type ThemePreference } from '../../store/theme'
 import { fetchModels } from '../../api/editorials'
 import { AppToaster } from '../../AppToaster'
 
 export function AppShell() {
   const { models, setModels, reset } = useConversationsStore()
   const logout = useAuthStore((s) => s.logout)
+  const { preference, setPreference } = useThemeStore()
   const [newTaskOpen, setNewTaskOpen] = useState(false)
+
+  const THEME_OPTIONS: { value: ThemePreference; icon: string; label: string }[] = [
+    { value: 'light', icon: 'flash', label: 'Light' },
+    { value: 'dark', icon: 'moon', label: 'Dark' },
+    { value: 'auto', icon: 'desktop', label: 'Auto' },
+  ]
 
   useEffect(() => {
     fetchModels()
@@ -47,6 +56,17 @@ export function AppShell() {
         </NavbarGroup>
         <NavbarGroup align="right">
           <Button minimal icon="add" text="New task" onClick={() => setNewTaskOpen(true)} style={{ marginRight: 8 }} />
+          <ButtonGroup minimal style={{ marginRight: 8 }}>
+            {THEME_OPTIONS.map((o) => (
+              <Button
+                key={o.value}
+                icon={o.icon as any}
+                title={o.label}
+                active={preference === o.value}
+                onClick={() => setPreference(o.value)}
+              />
+            ))}
+          </ButtonGroup>
           <Button minimal icon="log-out" text="Log out" onClick={logout} />
         </NavbarGroup>
       </Navbar>
