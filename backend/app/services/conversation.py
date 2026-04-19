@@ -90,7 +90,7 @@ async def regenerate_editorial(conversation_id: str, parameters: Parameters) -> 
     return conversation
 
 
-async def send_message(conversation_id: str, content: str, generated: bool = False) -> tuple[Conversation, str]:
+async def send_message(conversation_id: str, content: str, generated: bool = False) -> Conversation:
     col = get_conversations_collection()
     doc = await col.find_one({"conversation_id": conversation_id})
     if doc is None:
@@ -98,7 +98,11 @@ async def send_message(conversation_id: str, content: str, generated: bool = Fal
 
     conversation = _from_doc(doc)
 
-    user_msg = Message(role=MessageRole.user, content=content, generated=generated)
+    reminder = (
+        "\n\nRemember: respond with the COMPLETE updated LaTeX editorial body — "
+        "include all sections, even unchanged ones. Do not omit any part."
+    )
+    user_msg = Message(role=MessageRole.user, content=content + reminder, generated=generated)
     conversation.messages.append(user_msg)
 
     reply = await call_llm(conversation.parameters.model, conversation.messages)
@@ -112,7 +116,7 @@ async def send_message(conversation_id: str, content: str, generated: bool = Fal
         {"conversation_id": conversation_id},
         _to_doc(conversation),
     )
-    return conversation, reply
+    return conversation
 
 
 async def get_conversation(conversation_id: str) -> Conversation:

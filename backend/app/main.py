@@ -1,4 +1,5 @@
 import logging
+import shutil
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -9,6 +10,15 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S",
 )
+
+_REQUIRED_BINARIES = ["pdflatex"]
+
+for _bin in _REQUIRED_BINARIES:
+    if not shutil.which(_bin):
+        raise RuntimeError(
+            f"Required binary '{_bin}' not found in PATH. "
+            f"Install it (e.g. `apt install texlive-full`) before starting the server."
+        )
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles

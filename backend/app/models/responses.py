@@ -13,11 +13,6 @@ class VerifyTokenResponse(BaseModel):
     status: str = "Ok"
 
 
-class NewEditorialResponse(BaseModel):
-    status: str = "Ok"
-    conversation_id: str
-
-
 class EditorialResponse(BaseModel):
     conversation_id: str
     created_at: datetime
@@ -26,6 +21,7 @@ class EditorialResponse(BaseModel):
     parameters: Parameters
     messages: list[Message]
     latest_editorial: str
+    pdf: str | None = None  # base64-encoded PDF, or None if rendering failed
 
 
 class EditorialSummary(BaseModel):
@@ -53,6 +49,13 @@ class ModelsResponse(BaseModel):
     models: list[ModelInfo]
 
 
-class SendMessageResponse(BaseModel):
+class TemplateInfo(BaseModel):
+    name: str       # filename stem, e.g. "editorial"
+    content: str    # full .tex file content
+
+
+class TemplatesResponse(BaseModel):
     status: str = "Ok"
-    reply: str
+    templates: list[TemplateInfo]
+
+

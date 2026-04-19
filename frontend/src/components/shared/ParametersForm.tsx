@@ -1,12 +1,14 @@
 import { FormGroup, HTMLSelect } from '@blueprintjs/core'
-import type { Parameters } from '../../types/api'
+import type { Parameters, TemplateInfo } from '../../types/api'
 import type { ModelInfo } from '../../types/api'
 
 interface Props {
   parameters: Parameters
   models: ModelInfo[]
+  templates: TemplateInfo[]
   onChange: (p: Parameters) => void
   disabled?: boolean
+  modelLocked?: boolean
 }
 
 const LENGTH_OPTIONS = [
@@ -17,7 +19,7 @@ const LENGTH_OPTIONS = [
 
 const LANGUAGE_OPTIONS = ['English', 'Romanian']
 
-export function ParametersForm({ parameters, models, onChange, disabled }: Props) {
+export function ParametersForm({ parameters, models, templates, onChange, disabled, modelLocked }: Props) {
   const set = (patch: Partial<Parameters>) => onChange({ ...parameters, ...patch })
 
   return (
@@ -26,7 +28,8 @@ export function ParametersForm({ parameters, models, onChange, disabled }: Props
         <HTMLSelect
           value={parameters.model}
           onChange={(e) => set({ model: e.target.value })}
-          disabled={disabled}
+          disabled={disabled || modelLocked}
+          title={modelLocked ? 'Start a new conversation to change the model' : undefined}
           fill
         >
           {models.map((m) => (
@@ -64,6 +67,24 @@ export function ParametersForm({ parameters, models, onChange, disabled }: Props
           ))}
         </HTMLSelect>
       </FormGroup>
+
+      {templates.length > 0 && (
+        <FormGroup label="Template" style={{ marginBottom: 12 }}>
+          <HTMLSelect
+            value={parameters.template ?? ''}
+            onChange={(e) => set({ template: e.target.value || undefined })}
+            disabled={disabled}
+            fill
+          >
+            <option value="">None</option>
+            {templates.map((t) => (
+              <option key={t.name} value={t.name}>
+                {t.name}
+              </option>
+            ))}
+          </HTMLSelect>
+        </FormGroup>
+      )}
     </>
   )
 }

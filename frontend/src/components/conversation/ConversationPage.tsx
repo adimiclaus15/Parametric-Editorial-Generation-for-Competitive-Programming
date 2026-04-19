@@ -10,21 +10,15 @@ import { useConversationsStore } from '../../store/conversations'
 import { useAuthStore } from '../../store/auth'
 import {
   generateNewEditorial,
-  regenerateEditorial,
   sendMessage,
   getEditorial,
 } from '../../api/editorials'
 
 export function ConversationPage() {
   const token = useAuthStore((s) => s.token!)
-  const { conversation, models, update, appendMessage, appendErrorMessage } = useConversationsStore()
+  const { conversation, models, templates, update, reset, appendMessage, appendErrorMessage } = useConversationsStore()
   const initialLoadDone = useRef(false)
   const setLoading = (v: boolean) => update({ isLoading: v })
-
-  const refreshEditorial = async (conversationId: string) => {
-    const full = await getEditorial(conversationId)
-    update({ editorial: full })
-  }
 
   // On mount: if ?conversation_id= is in the URL, load that conversation
   useEffect(() => {
@@ -57,37 +51,28 @@ export function ConversationPage() {
     window.history.replaceState(null, '', newUrl)
   }, [conversation.conversationId])
 
+  const errMsg = (e: unknown) =>
+    axios.isAxiosError(e) && e.response?.data?.detail
+      ? e.response.data.detail
+      : e instanceof Error ? e.message : 'Unknown error'
+
   const handleGenerate = async () => {
-    const userText = conversation.parameters.message?.trim() || 'Please write an editorial for this problem.'
+    // Always start a fresh conversation, preserving current files and parameters.
+    // Read directly from store to pick up any parameter changes made in the same event.
+    const { conversation: current } = useConversationsStore.getState()
+    const { files, parameters } = current
+    reset()
+    update({ files, parameters })
+    const userText = parameters.message?.trim() || 'Please write an editorial for this problem.'
     appendMessage({ role: 'user', content: userText, generated: true })
     setLoading(true)
     try {
-      const id = await generateNewEditorial(token, conversation.files, conversation.parameters)
-      update({ conversationId: id })
-      await refreshEditorial(id)
+      const full = await generateNewEditorial(token, files, parameters)
+      update({ conversationId: full.conversation_id, editorial: full })
     } catch (e: unknown) {
-      const msg = axios.isAxiosError(e) && e.response?.data?.detail
-        ? e.response.data.detail
-        : e instanceof Error ? e.message : 'Unknown error'
+      const msg = errMsg(e)
       AppToaster.show({ message: `Failed to generate: ${msg}`, intent: Intent.DANGER })
       appendErrorMessage(`Failed to generate editorial: ${msg}`)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleRegenerate = async () => {
-    if (!conversation.conversationId) return
-    setLoading(true)
-    try {
-      await regenerateEditorial(token, conversation.conversationId, conversation.parameters)
-      await refreshEditorial(conversation.conversationId)
-    } catch (e: unknown) {
-      const msg = axios.isAxiosError(e) && e.response?.data?.detail
-        ? e.response.data.detail
-        : e instanceof Error ? e.message : 'Unknown error'
-      AppToaster.show({ message: `Failed to regenerate: ${msg}`, intent: Intent.DANGER })
-      appendErrorMessage(`Failed to regenerate editorial: ${msg}`)
     } finally {
       setLoading(false)
     }
@@ -98,12 +83,10 @@ export function ConversationPage() {
     appendMessage({ role: 'user', content: text, generated: false })
     setLoading(true)
     try {
-      await sendMessage(token, conversation.conversationId, text)
-      await refreshEditorial(conversation.conversationId)
+      const full = await sendMessage(token, conversation.conversationId, text)
+      update({ editorial: full })
     } catch (e: unknown) {
-      const msg = axios.isAxiosError(e) && e.response?.data?.detail
-        ? e.response.data.detail
-        : e instanceof Error ? e.message : 'Unknown error'
+      const msg = errMsg(e)
       AppToaster.show({ message: `Failed to send: ${msg}`, intent: Intent.DANGER })
       appendErrorMessage(`Failed to send message: ${msg}`)
     } finally {
@@ -129,9 +112,9 @@ export function ConversationPage() {
         <LeftPanel
           conversation={conversation}
           models={models}
+          templates={templates}
           onUpdate={update}
           onGenerate={handleGenerate}
-          onRegenerate={handleRegenerate}
         />
       </Panel>
 
@@ -145,7 +128,7 @@ export function ConversationPage() {
 
       <Panel id="markdown" defaultSize={45} minSize={25}>
         <MarkdownPanel
-          markdown={conversation.editorial?.latest_editorial ?? ''}
+          pdf={conversation.editorial?.pdf}
           loading={conversation.isLoading}
         />
       </Panel>

@@ -15,14 +15,14 @@ import {
 } from '@blueprintjs/core'
 import { ParametersForm } from '../shared/ParametersForm'
 import type { ConversationState } from '../../store/conversations'
-import type { FileAttachment, ModelInfo } from '../../types/api'
+import type { FileAttachment, ModelInfo, TemplateInfo } from '../../types/api'
 
 interface Props {
   conversation: ConversationState
   models: ModelInfo[]
+  templates: TemplateInfo[]
   onUpdate: (patch: Partial<ConversationState>) => void
   onGenerate: () => void
-  onRegenerate: () => void
 }
 
 const FILE_TYPES = ['C++', 'Python', 'Java', 'Go', 'Rust', 'other']
@@ -35,10 +35,10 @@ interface DraftFile {
 
 const EMPTY_DRAFT: DraftFile = { type: 'C++', description: '', content: '' }
 
-export function LeftPanel({ conversation, models, onUpdate, onGenerate, onRegenerate }: Props) {
+export function LeftPanel({ conversation, models, templates, onUpdate, onGenerate }: Props) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [statementDialogOpen, setStatementDialogOpen] = useState(false)
-  const [regenerateDialogOpen, setRegenerateDialogOpen] = useState(false)
+  const [confirmNewOpen, setConfirmNewOpen] = useState(false)
   const [statementDraft, setStatementDraft] = useState('')
   const [draft, setDraft] = useState<DraftFile>(EMPTY_DRAFT)
   const [editingIndex, setEditingIndex] = useState<number | null>(null)
@@ -111,21 +111,16 @@ export function LeftPanel({ conversation, models, onUpdate, onGenerate, onRegene
 
   const handleGenerate = () => {
     onUpdate({ parameters: { ...conversation.parameters, message: guidelines.trim() || undefined } })
-    onGenerate()
-  }
-
-  const handleRegenerate = () => {
-    onUpdate({ parameters: { ...conversation.parameters, message: guidelines.trim() || undefined } })
-    setRegenerateDialogOpen(true)
-  }
-
-  const confirmRegenerate = (replace: boolean) => {
-    setRegenerateDialogOpen(false)
-    if (replace) {
-      onRegenerate()
+    if (hasConversation) {
+      setConfirmNewOpen(true)
     } else {
       onGenerate()
     }
+  }
+
+  const confirmNew = () => {
+    setConfirmNewOpen(false)
+    onGenerate()
   }
 
   return (
@@ -136,8 +131,10 @@ export function LeftPanel({ conversation, models, onUpdate, onGenerate, onRegene
         <ParametersForm
           parameters={conversation.parameters}
           models={models}
+          templates={templates}
           onChange={(p) => onUpdate({ parameters: p })}
           disabled={disabled}
+          modelLocked={hasConversation}
         />
 
         <Divider style={{ margin: '12px 0' }} />
@@ -222,15 +219,9 @@ export function LeftPanel({ conversation, models, onUpdate, onGenerate, onRegene
         />
 
         {/* Action button */}
-        {!hasConversation ? (
-          <Button intent={Intent.PRIMARY} onClick={handleGenerate} loading={disabled} fill large>
-            Generate Editorial
-          </Button>
-        ) : (
-          <Button intent={Intent.WARNING} onClick={handleRegenerate} loading={disabled} fill large>
-            Regenerate Editorial
-          </Button>
-        )}
+        <Button intent={Intent.PRIMARY} onClick={handleGenerate} loading={disabled} fill large>
+          {hasConversation ? 'New Editorial' : 'Generate Editorial'}
+        </Button>
       </div>
 
       {/* Statement dialog */}
@@ -265,24 +256,23 @@ export function LeftPanel({ conversation, models, onUpdate, onGenerate, onRegene
         />
       </Dialog>
 
-      {/* Regenerate confirmation dialog */}
+      {/* Confirm new editorial dialog */}
       <Dialog
-        isOpen={regenerateDialogOpen}
-        onClose={() => setRegenerateDialogOpen(false)}
-        title="Regenerate editorial"
-        style={{ width: 420 }}
+        isOpen={confirmNewOpen}
+        onClose={() => setConfirmNewOpen(false)}
+        title="Start new editorial?"
+        style={{ width: 400 }}
       >
         <DialogBody>
           <p style={{ margin: 0 }}>
-            Do you want to replace the existing editorial in this conversation, or start a brand new conversation?
+            This will discard the current conversation and editorial. Are you sure?
           </p>
         </DialogBody>
         <DialogFooter
           actions={
             <>
-              <Button onClick={() => setRegenerateDialogOpen(false)}>Cancel</Button>
-              <Button onClick={() => confirmRegenerate(false)}>New conversation</Button>
-              <Button intent={Intent.WARNING} onClick={() => confirmRegenerate(true)}>Replace existing</Button>
+              <Button onClick={() => setConfirmNewOpen(false)}>Cancel</Button>
+              <Button intent={Intent.DANGER} onClick={confirmNew}>Discard and generate</Button>
             </>
           }
         />

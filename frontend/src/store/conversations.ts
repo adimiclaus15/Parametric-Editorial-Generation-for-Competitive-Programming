@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { EditorialFull, FileAttachment, Message, ModelInfo, Parameters } from '../types/api'
+import type { EditorialFull, FileAttachment, Message, ModelInfo, Parameters, TemplateInfo } from '../types/api'
 
 export interface ConversationState {
   conversationId: string | null
@@ -20,7 +20,9 @@ const DEFAULT_PARAMS: Parameters = {
 interface ConversationsStore {
   conversation: ConversationState
   models: ModelInfo[]
+  templates: TemplateInfo[]
   setModels: (models: ModelInfo[]) => void
+  setTemplates: (templates: TemplateInfo[]) => void
   update: (patch: Partial<ConversationState>) => void
   reset: () => void
   appendMessage: (msg: Omit<Message, 'timestamp'>) => void
@@ -40,6 +42,9 @@ function defaultConversation(model = ''): ConversationState {
 export const useConversationsStore = create<ConversationsStore>((set) => ({
   conversation: defaultConversation(localStorage.getItem(LAST_MODEL_KEY) ?? ''),
   models: [],
+  templates: [],
+
+  setTemplates: (templates) => set({ templates }),
 
   setModels: (models) => {
     const saved = localStorage.getItem(LAST_MODEL_KEY)

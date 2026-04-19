@@ -1,21 +1,26 @@
 import logging
+from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query
 
 from app.models.requests import GenerateNewEditorialRequest, RegenerateExistingEditorialRequest
-
-logger = logging.getLogger(__name__)
 from app.models.responses import (
     AllEditorialsResponse,
     EditorialResponse,
-    NewEditorialResponse,
     ModelInfo,
     ModelsResponse,
+    TemplateInfo,
+    TemplatesResponse,
 )
 from app.routers.auth import verify_token
 from app.services import conversation as conv_service
 from app.services.llm import AVAILABLE_MODELS
 from app.services.rate_limiter import check_rate_limit
+from app.services.response_builder import build_editorial_response
+
+logger = logging.getLogger(__name__)
+
+_TEMPLATES_DIR = Path(__file__).parent.parent.parent.parent / "templates"
 
 router = APIRouter(prefix="/api", tags=["editorials"])
 
@@ -31,12 +36,26 @@ async def list_models(token: str = Query()) -> ModelsResponse:
     return ModelsResponse(models=models)
 
 
+@router.get(
+    "/templates",
+    response_model=TemplatesResponse,
+    summary="List available editorial templates",
+)
+async def list_templates(token: str = Query()) -> TemplatesResponse:
+    verify_token(token)
+    templates: list[TemplateInfo] = []
+    if _TEMPLATES_DIR.is_dir():
+        for path in sorted(_TEMPLATES_DIR.glob("*.tex")):
+            templates.append(TemplateInfo(name=path.stem, content=path.read_text(encoding="utf-8")))
+    return TemplatesResponse(templates=templates)
+
+
 @router.post(
     "/generate-new-editorial",
-    response_model=NewEditorialResponse,
+    response_model=EditorialResponse,
     summary="Generate a new editorial (creates a new conversation)",
 )
-async def generate_new_editorial(body: GenerateNewEditorialRequest) -> NewEditorialResponse:
+async def generate_new_editorial(body: GenerateNewEditorialRequest) -> EditorialResponse:
     verify_token(body.token)
     check_rate_limit()
     try:
@@ -44,15 +63,15 @@ async def generate_new_editorial(body: GenerateNewEditorialRequest) -> NewEditor
     except Exception as exc:
         logger.exception("create_conversation failed")
         raise HTTPException(status_code=500, detail=str(exc)) from exc
-    return NewEditorialResponse(conversation_id=conversation.conversation_id)
+    return await build_editorial_response(conversation)
 
 
 @router.post(
     "/regenerate-existing-editorial",
-    response_model=NewEditorialResponse,
+    response_model=EditorialResponse,
     summary="Regenerate an editorial for an existing conversation",
 )
-async def regenerate_existing_editorial(body: RegenerateExistingEditorialRequest) -> NewEditorialResponse:
+async def regenerate_existing_editorial(body: RegenerateExistingEditorialRequest) -> EditorialResponse:
     verify_token(body.token)
     check_rate_limit()
     try:
@@ -62,7 +81,7 @@ async def regenerate_existing_editorial(body: RegenerateExistingEditorialRequest
     except Exception as exc:
         logger.exception("regenerate_editorial failed")
         raise HTTPException(status_code=500, detail=str(exc)) from exc
-    return NewEditorialResponse(conversation_id=conversation.conversation_id)
+    return await build_editorial_response(conversation)
 
 
 @router.get(
@@ -87,15 +106,7 @@ async def get_editorial(conversation_id: str, token: str = Query()) -> Editorial
         conv = await conv_service.get_conversation(conversation_id)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    return EditorialResponse(
-        conversation_id=conv.conversation_id,
-        created_at=conv.created_at,
-        updated_at=conv.updated_at,
-        files=conv.files,
-        parameters=conv.parameters,
-        messages=conv.messages,
-        latest_editorial=conv.latest_editorial,
-    )
+    return await build_editorial_response(conv)
 
 
 @router.delete(
@@ -103,7 +114,7 @@ async def get_editorial(conversation_id: str, token: str = Query()) -> Editorial
     response_model=dict,
     summary="Delete an editorial conversation",
 )
-async def delete_editorial(conversation_id: str, token: str) -> dict:
+async def delete_editorial(conversation_id: str, token: str = Query()) -> dict:
     verify_token(token)
     try:
         await conv_service.delete_conversation(conversation_id)
