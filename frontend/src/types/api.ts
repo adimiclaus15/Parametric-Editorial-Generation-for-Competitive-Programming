@@ -12,6 +12,12 @@ export interface Parameters {
   language: string
   model: string
   message?: string
+  template?: string  // template filename stem, e.g. "editorial"
+}
+
+export interface TemplateInfo {
+  name: string
+  content: string
 }
 
 export interface Message {
@@ -40,6 +46,7 @@ export interface EditorialFull {
   parameters: Parameters
   messages: Message[]
   latest_editorial: string
+  pdf?: string | null  // base64-encoded PDF
 }
 
 export interface ModelInfo {

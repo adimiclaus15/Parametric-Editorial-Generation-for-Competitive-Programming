@@ -27,6 +27,7 @@ class Parameters(BaseModel):
     language: str = "English"
     model: str  # TogetherAI model ID, e.g. "meta-llama/Llama-3.3-70B-Instruct-Turbo"
     message: str | None = None
+    template: str | None = None  # filename stem of a template in templates/ (e.g. "editorial")
 
 
 class Message(BaseModel):

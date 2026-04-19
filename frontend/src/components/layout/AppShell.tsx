@@ -14,11 +14,11 @@ import { ConversationPage } from '../conversation/ConversationPage'
 import { useConversationsStore } from '../../store/conversations'
 import { useAuthStore } from '../../store/auth'
 import { useThemeStore, type ThemePreference } from '../../store/theme'
-import { fetchModels } from '../../api/editorials'
+import { fetchModels, fetchTemplates } from '../../api/editorials'
 import { AppToaster } from '../../AppToaster'
 
 export function AppShell() {
-  const { models, setModels, reset } = useConversationsStore()
+  const { models, setModels, setTemplates, reset } = useConversationsStore()
   const logout = useAuthStore((s) => s.logout)
   const { preference, setPreference } = useThemeStore()
   const [newTaskOpen, setNewTaskOpen] = useState(false)
@@ -33,7 +33,10 @@ export function AppShell() {
     fetchModels()
       .then(setModels)
       .catch(() => AppToaster.show({ message: 'Failed to load models', intent: Intent.DANGER }))
-  }, [setModels])
+    fetchTemplates()
+      .then(setTemplates)
+      .catch(() => {/* templates are optional, fail silently */})
+  }, [setModels, setTemplates])
 
   const currentUrl = window.location.href
 

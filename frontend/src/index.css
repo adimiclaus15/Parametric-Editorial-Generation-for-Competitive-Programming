@@ -68,6 +68,7 @@ body { color: #1c2127; }
 /* KaTeX: inherit text color so math isn't black-on-dark */
 .katex { color: inherit; }
 
+
 /* Resize handle hover highlight */
 [data-panel-resize-handle-id]:hover,
 [data-panel-resize-handle-id][data-resize-handle-active] {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, InputGroup, Intent, NonIdealState } from '@blueprintjs/core'
+import { Button, Dialog, DialogBody, InputGroup, Intent, NonIdealState } from '@blueprintjs/core'
 import { MessageBubble } from './MessageBubble'
 import { ThinkingBubble } from './ThinkingBubble'
 import type { ConversationState } from '../../store/conversations'
@@ -13,10 +13,10 @@ interface Props {
 
 export function ChatPanel({ conversation, models, onSendMessage }: Props) {
   const [input, setInput] = useState('')
+  const [rawOpen, setRawOpen] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
 
   const messages = conversation.editorial?.messages ?? []
-
   const modelNameMap = Object.fromEntries(models.map((m) => [m.id, m.name]))
 
   useEffect(() => {
@@ -36,6 +36,14 @@ export function ChatPanel({ conversation, models, onSendMessage }: Props) {
       handleSend()
     }
   }
+
+  const rawJson = JSON.stringify(
+    conversation.editorial
+      ? { ...conversation.editorial, pdf: undefined }
+      : null,
+    null,
+    2,
+  )
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
@@ -69,6 +77,13 @@ export function ChatPanel({ conversation, models, onSendMessage }: Props) {
           large
         />
         <Button
+          onClick={() => setRawOpen(true)}
+          disabled={!conversation.editorial}
+          large
+          icon="code"
+          title="View raw conversation JSON"
+        />
+        <Button
           intent={Intent.PRIMARY}
           onClick={handleSend}
           disabled={!input.trim() || conversation.isLoading || !conversation.conversationId}
@@ -76,6 +91,19 @@ export function ChatPanel({ conversation, models, onSendMessage }: Props) {
           icon="send-message"
         />
       </div>
+
+      <Dialog
+        isOpen={rawOpen}
+        onClose={() => setRawOpen(false)}
+        title="Raw conversation"
+        style={{ width: '75vw', maxWidth: 1000 }}
+      >
+        <DialogBody style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+          <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'monospace', fontSize: 12, margin: 0 }}>
+            {rawJson}
+          </pre>
+        </DialogBody>
+      </Dialog>
     </div>
   )
 }

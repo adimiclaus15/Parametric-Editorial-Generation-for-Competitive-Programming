@@ -5,6 +5,7 @@ import type {
   FileAttachment,
   ModelInfo,
   Parameters,
+  TemplateInfo,
 } from '../types/api'
 
 export async function verifyToken(token: string): Promise<void> {
@@ -16,28 +17,27 @@ export async function fetchModels(): Promise<ModelInfo[]> {
   return res.data.models
 }
 
+export async function fetchTemplates(): Promise<TemplateInfo[]> {
+  const res = await client.get<{ status: string; templates: TemplateInfo[] }>('/templates')
+  return res.data.templates
+}
+
 export async function generateNewEditorial(
   token: string,
   files: FileAttachment[],
   parameters: Parameters,
-): Promise<string> {
-  const res = await client.post<{ status: string; conversation_id: string }>(
-    '/generate-new-editorial',
-    { token, files, parameters },
-  )
-  return res.data.conversation_id
+): Promise<EditorialFull> {
+  const res = await client.post<EditorialFull>('/generate-new-editorial', { token, files, parameters })
+  return res.data
 }
 
 export async function regenerateEditorial(
   token: string,
   conversation_id: string,
   parameters: Parameters,
-): Promise<string> {
-  const res = await client.post<{ status: string; conversation_id: string }>(
-    '/regenerate-existing-editorial',
-    { token, conversation_id, parameters },
-  )
-  return res.data.conversation_id
+): Promise<EditorialFull> {
+  const res = await client.post<EditorialFull>('/regenerate-existing-editorial', { token, conversation_id, parameters })
+  return res.data
 }
 
 export async function sendMessage(
@@ -45,14 +45,9 @@ export async function sendMessage(
   conversation_id: string,
   message: string,
   generated = false,
-): Promise<string> {
-  const res = await client.post<{ status: string; reply: string }>('/send-message', {
-    token,
-    conversation_id,
-    message,
-    generated,
-  })
-  return res.data.reply
+): Promise<EditorialFull> {
+  const res = await client.post<EditorialFull>('/send-message', { token, conversation_id, message, generated })
+  return res.data
 }
 
 export async function getEditorial(conversation_id: string): Promise<EditorialFull> {
@@ -61,9 +56,7 @@ export async function getEditorial(conversation_id: string): Promise<EditorialFu
 }
 
 export async function getAllEditorials(): Promise<EditorialSummary[]> {
-  const res = await client.get<{ status: string; editorials: EditorialSummary[] }>(
-    '/get-all-editorials',
-  )
+  const res = await client.get<{ status: string; editorials: EditorialSummary[] }>('/get-all-editorials')
   return res.data.editorials
 }
 

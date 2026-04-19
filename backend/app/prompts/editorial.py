@@ -1,4 +1,8 @@
+from pathlib import Path
+
 from app.models.conversation import EditorialLength, File, Parameters
+
+_TEMPLATES_DIR = Path(__file__).parent.parent.parent.parent / "templates"
 
 _LENGTH_INSTRUCTIONS: dict[EditorialLength, str] = {
     EditorialLength.short: (
@@ -16,6 +20,17 @@ _LENGTH_INSTRUCTIONS: dict[EditorialLength, str] = {
 }
 
 
+def _load_template(name: str) -> str | None:
+    try:
+        path = (_TEMPLATES_DIR / f"{name}.tex").resolve()
+        path.relative_to(_TEMPLATES_DIR.resolve())  # raises ValueError if outside
+    except ValueError:
+        return None
+    if path.is_file():
+        return path.read_text(encoding="utf-8")
+    return None
+
+
 def build_system_prompt(parameters: Parameters, files: list[File]) -> str:
     length_instruction = _LENGTH_INSTRUCTIONS[parameters.length]
 
@@ -27,17 +42,33 @@ def build_system_prompt(parameters: Parameters, files: list[File]) -> str:
             parts.append(f"### {f.type}\n```{fence}\n{f.content}\n```")
         files_section = "\n\n## Provided Files\n\n" + "\n\n".join(parts)
 
+    template_section = ""
+    if parameters.template:
+        content = _load_template(parameters.template)
+        if content:
+            template_section = f"\n\n## Style Template\n\nFollow the **exact same LaTeX style, structure, and conventions** as the following example editorial. Match its use of theorem environments, custom commands, section structure, and formatting. Do not copy its content — only its style.\n\n```latex\n{content}\n```"
+
     return f"""You are an expert competitive programming coach writing an editorial for a programming contest problem.
+
+CRITICAL OUTPUT REQUIREMENT: Your response must be RAW LaTeX body content ONLY.
+- Do NOT wrap your response in markdown code fences (no ```latex, no ```, no backticks of any kind)
+- Do NOT include any explanatory text, preamble, or commentary before or after the LaTeX
+- Do NOT include \\documentclass, \\usepackage, \\begin{{document}}, or \\end{{document}}
+- Your response is passed DIRECTLY to pdflatex — any non-LaTeX content will break compilation
+- Start immediately with \\section{{}} or other body commands
 
 ## Instructions
 
 - Write the editorial in **{parameters.language}**.
 - {length_instruction}
-- Format your response as a well-structured Markdown document with clear headings.
+- Use standard LaTeX commands: \\section{{}}, \\subsection{{}}, \\textbf{{}}, \\textit{{}}, \\begin{{itemize}}/\\item, \\begin{{enumerate}}/\\item.
+- Use \\begin{{lstlisting}}[language=X] ... \\end{{lstlisting}} for code blocks (use the appropriate language name).
+- Use $...$ for inline math and \\[...\\] for display math.
+- Use \\begin{{align*}} ... \\end{{align*}} for multi-line equations.
 - Explain the key observations that lead to the solution.
 - If code is provided, reference it to illustrate your explanation — do not just repeat the code verbatim.
-- Use LaTeX-style math notation where appropriate (wrap inline math in $...$ and block math in $$...$$).
-- Be precise, educational, and easy to follow.{files_section}"""
+- Be precise, educational, and easy to follow.
+- **When asked to modify or extend the editorial**: always return the COMPLETE updated editorial, not just the changed section. The user cannot see partial responses — every reply replaces the entire document. Never say "the rest stays the same" or omit unchanged sections.{template_section}{files_section}"""
 
 
 def build_user_prompt(parameters: Parameters) -> str:
