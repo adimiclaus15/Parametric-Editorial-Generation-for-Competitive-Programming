@@ -28,24 +28,21 @@ async def create_conversation(files: list[File], parameters: Parameters) -> Conv
     system_prompt = build_system_prompt(parameters, files)
     user_prompt = build_user_prompt(parameters)
 
-    system_msg = Message(role=MessageRole.user, content=system_prompt, generated=True)
-    # We send the system prompt as a system-role message in the LLM call
-    # but store the user turn separately for display
-    user_msg = Message(role=MessageRole.user, content=user_prompt, generated=True)
+    # Store the full combined message so the raw viewer accurately reflects what was sent
+    first_msg = Message(
+        role=MessageRole.user,
+        content=f"[SYSTEM]\n{system_prompt}\n\n[USER]\n{user_prompt}",
+        generated=True,
+    )
 
-    # Build the messages list for the LLM (system + user)
-    llm_messages = [
-        Message(role=MessageRole.user, content=f"[SYSTEM]\n{system_prompt}\n\n[USER]\n{user_prompt}", generated=True)
-    ]
-
-    reply = await call_llm(parameters.model, llm_messages)
+    reply = await call_llm(parameters.model, [first_msg])
     assistant_msg = Message(role=MessageRole.assistant, content=reply, generated=True, model=parameters.model)
 
     conversation = Conversation(
         conversation_id=_new_id(),
         files=files,
         parameters=parameters,
-        messages=[user_msg, assistant_msg],
+        messages=[first_msg, assistant_msg],
         latest_editorial=reply,
     )
 

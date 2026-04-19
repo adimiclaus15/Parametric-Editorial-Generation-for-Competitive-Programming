@@ -8,7 +8,6 @@ interface Props {
   templates: TemplateInfo[]
   onChange: (p: Parameters) => void
   disabled?: boolean
-  modelLocked?: boolean
 }
 
 const LENGTH_OPTIONS = [
@@ -19,7 +18,7 @@ const LENGTH_OPTIONS = [
 
 const LANGUAGE_OPTIONS = ['English', 'Romanian']
 
-export function ParametersForm({ parameters, models, templates, onChange, disabled, modelLocked }: Props) {
+export function ParametersForm({ parameters, models, templates, onChange, disabled }: Props) {
   const set = (patch: Partial<Parameters>) => onChange({ ...parameters, ...patch })
 
   return (
@@ -28,8 +27,7 @@ export function ParametersForm({ parameters, models, templates, onChange, disabl
         <HTMLSelect
           value={parameters.model}
           onChange={(e) => set({ model: e.target.value })}
-          disabled={disabled || modelLocked}
-          title={modelLocked ? 'Start a new conversation to change the model' : undefined}
+          disabled={disabled}
           fill
         >
           {models.map((m) => (
