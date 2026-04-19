@@ -3,8 +3,10 @@ export type MessageRole = 'user' | 'assistant'
 
 export interface FileAttachment {
   type: string  // e.g. "C++", "Python", "statement"
-  content: string
-  description: string  // short human-readable label shown in the UI
+  content: string  // text, or base64-encoded bytes when encoding="base64"
+  description: string
+  encoding?: string   // "text" (default) or "base64"
+  mime_type?: string  // e.g. "application/pdf"
 }
 
 export interface Parameters {
@@ -12,7 +14,8 @@ export interface Parameters {
   language: string
   model: string
   message?: string
-  template?: string  // template filename stem, e.g. "editorial"
+  template?: string
+  tags?: string[]
 }
 
 export interface TemplateInfo {
@@ -25,8 +28,9 @@ export interface Message {
   content: string
   timestamp: string
   generated: boolean
-  error?: boolean   // local-only flag, not persisted to backend
-  model?: string    // model that generated this message (assistant only)
+  error?: boolean     // local-only flag, not persisted to backend
+  model?: string      // model that generated this message (assistant only)
+  reasoning?: string  // chain-of-thought from reasoning models, if any
 }
 
 export interface EditorialSummary {
@@ -46,13 +50,15 @@ export interface EditorialFull {
   parameters: Parameters
   messages: Message[]
   latest_editorial: string
-  pdf?: string | null  // base64-encoded PDF
+  pdf?: string | null
+  pdf_error?: string | null  // human-readable reason if PDF rendering failed
 }
 
 export interface ModelInfo {
   id: string
   name: string
   description: string
+  vision: boolean
 }
 
 // Request types

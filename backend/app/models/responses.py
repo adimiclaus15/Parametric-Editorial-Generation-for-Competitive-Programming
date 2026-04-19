@@ -21,7 +21,8 @@ class EditorialResponse(BaseModel):
     parameters: Parameters
     messages: list[Message]
     latest_editorial: str
-    pdf: str | None = None  # base64-encoded PDF, or None if rendering failed
+    pdf: str | None = None        # base64-encoded PDF, or None if rendering failed
+    pdf_error: str | None = None  # human-readable reason if PDF rendering failed
 
 
 class EditorialSummary(BaseModel):
@@ -42,6 +43,7 @@ class ModelInfo(BaseModel):
     id: str
     name: str
     description: str = ""
+    vision: bool = False
 
 
 class ModelsResponse(BaseModel):

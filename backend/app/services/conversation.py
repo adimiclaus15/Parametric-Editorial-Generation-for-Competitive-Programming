@@ -35,8 +35,9 @@ async def create_conversation(files: list[File], parameters: Parameters) -> Conv
         generated=True,
     )
 
-    reply = await call_llm(parameters.model, [first_msg])
-    assistant_msg = Message(role=MessageRole.assistant, content=reply, generated=True, model=parameters.model)
+    pdf_files = [f for f in files if f.encoding == "base64" and f.mime_type == "application/pdf"]
+    reply, reasoning = await call_llm(parameters.model, [first_msg], pdf_files=pdf_files or None)
+    assistant_msg = Message(role=MessageRole.assistant, content=reply, generated=True, model=parameters.model, reasoning=reasoning)
 
     conversation = Conversation(
         conversation_id=_new_id(),
@@ -72,8 +73,8 @@ async def regenerate_editorial(conversation_id: str, parameters: Parameters) -> 
     )
     llm_messages.append(new_user_msg)
 
-    reply = await call_llm(parameters.model, llm_messages)
-    assistant_msg = Message(role=MessageRole.assistant, content=reply, generated=True, model=parameters.model)
+    reply, reasoning = await call_llm(parameters.model, llm_messages)
+    assistant_msg = Message(role=MessageRole.assistant, content=reply, generated=True, model=parameters.model, reasoning=reasoning)
 
     conversation.messages.append(new_user_msg)
     conversation.messages.append(assistant_msg)
@@ -102,8 +103,8 @@ async def send_message(conversation_id: str, content: str, generated: bool = Fal
     user_msg = Message(role=MessageRole.user, content=content + reminder, generated=generated)
     conversation.messages.append(user_msg)
 
-    reply = await call_llm(conversation.parameters.model, conversation.messages)
-    assistant_msg = Message(role=MessageRole.assistant, content=reply, generated=False, model=conversation.parameters.model)
+    reply, reasoning = await call_llm(conversation.parameters.model, conversation.messages)
+    assistant_msg = Message(role=MessageRole.assistant, content=reply, generated=False, model=conversation.parameters.model, reasoning=reasoning)
 
     conversation.messages.append(assistant_msg)
     conversation.latest_editorial = reply
