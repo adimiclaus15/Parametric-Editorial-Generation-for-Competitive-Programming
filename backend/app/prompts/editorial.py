@@ -35,12 +35,23 @@ def build_system_prompt(parameters: Parameters, files: list[File]) -> str:
     length_instruction = _LENGTH_INSTRUCTIONS[parameters.length]
 
     files_section = ""
-    if files:
+    text_files = [f for f in files if f.encoding != "base64"]
+    if text_files:
         parts: list[str] = []
-        for f in files:
+        for f in text_files:
             fence = "cpp" if f.type in ("C++", "c++", "cpp") else f.type.lower()
             parts.append(f"### {f.type}\n```{fence}\n{f.content}\n```")
         files_section = "\n\n## Provided Files\n\n" + "\n\n".join(parts)
+
+    pdf_files = [f for f in files if f.encoding == "base64" and f.mime_type == "application/pdf"]
+    if pdf_files:
+        names = ", ".join(f.description or "problem statement" for f in pdf_files)
+        files_section += f"\n\n## PDF Attachments\n\nThe following PDF files are attached as images: {names}. Refer to them when writing the editorial."
+
+    tags_section = ""
+    if parameters.tags:
+        tag_list = ", ".join(parameters.tags)
+        tags_section = f"\n\n## Solution Tags\n\nThe intended solution involves the following algorithmic concepts: **{tag_list}**. Make sure the editorial explains how these techniques apply to the problem."
 
     template_section = ""
     if parameters.template:
@@ -68,7 +79,7 @@ CRITICAL OUTPUT REQUIREMENT: Your response must be RAW LaTeX body content ONLY.
 - Explain the key observations that lead to the solution.
 - If code is provided, reference it to illustrate your explanation — do not just repeat the code verbatim.
 - Be precise, educational, and easy to follow.
-- **When asked to modify or extend the editorial**: always return the COMPLETE updated editorial, not just the changed section. The user cannot see partial responses — every reply replaces the entire document. Never say "the rest stays the same" or omit unchanged sections.{template_section}{files_section}"""
+- **When asked to modify or extend the editorial**: always return the COMPLETE updated editorial, not just the changed section. The user cannot see partial responses — every reply replaces the entire document. Never say "the rest stays the same" or omit unchanged sections.{tags_section}{template_section}{files_section}"""
 
 
 def build_user_prompt(parameters: Parameters) -> str:

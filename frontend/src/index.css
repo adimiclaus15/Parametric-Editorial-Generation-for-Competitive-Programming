@@ -50,6 +50,8 @@ body { color: #1c2127; }
   --bubble-user-color: #fff;
   --bubble-error-bg: #cd4246;
   --bubble-error-color: #fff;
+  --bubble-reasoning-bg: #f0e6d3;
+  --bubble-reasoning-color: #5c4a1e;
 }
 [data-bp-color-scheme=dark] {
   --md-code-bg: #161d27;
@@ -63,6 +65,8 @@ body { color: #1c2127; }
   --bubble-user-color: #fff;
   --bubble-error-bg: #ac2f33;
   --bubble-error-color: #fff;
+  --bubble-reasoning-bg: #3d3420;
+  --bubble-reasoning-color: #d4b483;
 }
 
 /* KaTeX: inherit text color so math isn't black-on-dark */

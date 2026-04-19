@@ -39,7 +39,15 @@ export function ChatPanel({ conversation, models, onSendMessage }: Props) {
 
   const rawJson = JSON.stringify(
     conversation.editorial
-      ? { ...conversation.editorial, pdf: undefined }
+      ? {
+          ...conversation.editorial,
+          pdf: undefined,
+          files: conversation.editorial.files.map((f) =>
+            f.encoding === 'base64'
+              ? { ...f, content: `<binary data: ${f.mime_type || 'application/octet-stream'}, ${Math.round(f.content.length * 0.75 / 1024)} KB>` }
+              : f
+          ),
+        }
       : null,
     null,
     2,

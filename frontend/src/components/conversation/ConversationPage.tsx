@@ -129,6 +129,7 @@ export function ConversationPage() {
       <Panel id="markdown" defaultSize={45} minSize={25}>
         <MarkdownPanel
           pdf={conversation.editorial?.pdf}
+          pdfError={conversation.editorial?.pdf_error}
           loading={conversation.isLoading}
         />
       </Panel>

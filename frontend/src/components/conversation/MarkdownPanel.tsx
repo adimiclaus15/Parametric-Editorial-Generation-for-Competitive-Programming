@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react'
-import { NonIdealState, Spinner } from '@blueprintjs/core'
+import { Callout, NonIdealState, Spinner } from '@blueprintjs/core'
 
 interface Props {
   pdf: string | null | undefined
+  pdfError: string | null | undefined
   loading: boolean
 }
 
-export function MarkdownPanel({ pdf, loading }: Props) {
+export function MarkdownPanel({ pdf, pdfError, loading }: Props) {
   const [blobUrl, setBlobUrl] = useState<string | null>(null)
 
-  // Convert base64 to blob URL so Firefox's PDF.js viewer respects fragment parameters
   useEffect(() => {
     if (!pdf) {
       setBlobUrl(null)
@@ -34,21 +34,34 @@ export function MarkdownPanel({ pdf, loading }: Props) {
 
   if (!blobUrl) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
-        <NonIdealState
-          icon="document"
-          title="No editorial yet"
-          description="Generate an editorial to see it rendered here."
-        />
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', padding: 24, flexDirection: 'column', gap: 16 }}>
+        {pdfError ? (
+          <Callout intent="danger" title="PDF rendering failed" style={{ maxWidth: 600, width: '100%' }}>
+            <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12, margin: 0 }}>{pdfError}</pre>
+          </Callout>
+        ) : (
+          <NonIdealState
+            icon="document"
+            title="No editorial yet"
+            description="Generate an editorial to see it rendered here."
+          />
+        )}
       </div>
     )
   }
 
   return (
-    <iframe
-      src={`${blobUrl}#toolbar=0&navpanes=0&pagemode=none`}
-      style={{ width: '100%', height: '100%', border: 'none' }}
-      title="Editorial PDF"
-    />
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+      {pdfError && (
+        <Callout intent="warning" title="PDF re-render failed" style={{ margin: 8, flexShrink: 0 }}>
+          <pre style={{ whiteSpace: 'pre-wrap', fontSize: 11, margin: 0 }}>{pdfError}</pre>
+        </Callout>
+      )}
+      <iframe
+        src={`${blobUrl}#toolbar=0&navpanes=0&pagemode=none`}
+        style={{ flex: 1, border: 'none', minHeight: 0 }}
+        title="Editorial PDF"
+      />
+    </div>
   )
 }

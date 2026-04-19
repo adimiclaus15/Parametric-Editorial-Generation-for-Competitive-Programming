@@ -85,8 +85,8 @@ def _build_full_latex(body: str, template_name: str | None) -> str:
     return _DEFAULT_PREAMBLE + "\\begin{document}\n" + body + "\n\\end{document}\n"
 
 
-async def render_pdf(body: str, template_name: str | None) -> str | None:
-    """Render LaTeX body to PDF and return base64-encoded bytes, or None on failure."""
+async def render_pdf(body: str, template_name: str | None) -> tuple[str, None] | tuple[None, str]:
+    """Render LaTeX body to PDF. Returns (base64_pdf, None) on success or (None, error_msg) on failure."""
     latex = _sanitize_listings_languages(_build_full_latex(body, template_name))
 
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -104,18 +104,20 @@ async def render_pdf(body: str, template_name: str | None) -> str | None:
                 stderr=asyncio.subprocess.PIPE,
             )
             stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=60)
+        except asyncio.TimeoutError:
+            logger.warning("pdflatex timed out")
+            return None, "pdflatex timed out after 60 seconds"
         except Exception as e:
-            logger.warning("pdflatex failed: %s", e)
-            return None
+            logger.warning("pdflatex failed to start: %s", e)
+            return None, f"pdflatex failed to start: {e}"
 
         pdf_path = Path(tmpdir) / "editorial.pdf"
         if not pdf_path.is_file():
             combined = (stdout.decode(errors="replace") + stderr.decode(errors="replace")).strip()
-            # Extract the most relevant lines: errors and the lines around them
             lines = combined.splitlines()
             relevant = [l for l in lines if l.startswith("!") or "Error" in l or "error" in l]
             snippet = "\n".join(relevant[:20]) if relevant else "\n".join(lines[-30:])
             logger.warning("pdflatex produced no PDF.\nInput LaTeX:\n%s\nOutput:\n%s", latex, snippet)
-            return None
+            return None, snippet or "pdflatex produced no output"
 
-        return base64.b64encode(pdf_path.read_bytes()).decode()
+        return base64.b64encode(pdf_path.read_bytes()).decode(), None
