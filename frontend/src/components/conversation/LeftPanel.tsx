@@ -134,7 +134,6 @@ export function LeftPanel({ conversation, models, templates, onUpdate, onGenerat
           templates={templates}
           onChange={(p) => onUpdate({ parameters: p })}
           disabled={disabled}
-          modelLocked={hasConversation}
         />
 
         <Divider style={{ margin: '12px 0' }} />
