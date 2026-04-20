@@ -97,7 +97,6 @@ async def render_pdf(body: str, template_name: str | None) -> tuple[str, None] |
             proc = await asyncio.create_subprocess_exec(
                 "pdflatex",
                 "-interaction=nonstopmode",
-                "-halt-on-error",
                 str(tex_path),
                 cwd=tmpdir,
                 stdout=asyncio.subprocess.PIPE,

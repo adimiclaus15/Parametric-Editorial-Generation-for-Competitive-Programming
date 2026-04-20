@@ -9,14 +9,14 @@ import { MarkdownPanel } from './MarkdownPanel'
 import { useConversationsStore } from '../../store/conversations'
 import { useAuthStore } from '../../store/auth'
 import {
-  generateNewEditorial,
-  sendMessage,
+  generateNewEditorialStream,
+  sendMessageStream,
   getEditorial,
 } from '../../api/editorials'
 
 export function ConversationPage() {
   const token = useAuthStore((s) => s.token!)
-  const { conversation, models, templates, update, reset, appendMessage, appendErrorMessage } = useConversationsStore()
+  const { conversation, models, templates, update, reset, appendMessage, appendErrorMessage, appendInflight, clearInflight } = useConversationsStore()
   const initialLoadDone = useRef(false)
   const setLoading = (v: boolean) => update({ isLoading: v })
 
@@ -57,22 +57,29 @@ export function ConversationPage() {
       : e instanceof Error ? e.message : 'Unknown error'
 
   const handleGenerate = async () => {
-    // Always start a fresh conversation, preserving current files and parameters.
-    // Read directly from store to pick up any parameter changes made in the same event.
     const { conversation: current } = useConversationsStore.getState()
     const { files, parameters } = current
     reset()
     update({ files, parameters })
-    const userText = parameters.message?.trim() || 'Please write an editorial for this problem.'
-    appendMessage({ role: 'user', content: userText, generated: true })
     setLoading(true)
     try {
-      const full = await generateNewEditorial(token, files, parameters)
-      update({ conversationId: full.conversation_id, editorial: full })
+      for await (const event of generateNewEditorialStream(token, files, parameters)) {
+        if (event.type === 'prompt') {
+          appendMessage({ role: 'user', content: event.chunk, generated: true })
+        } else if (event.type === 'reasoning' || event.type === 'content') {
+          appendInflight(event.type, event.chunk)
+        } else if (event.type === 'done') {
+          clearInflight()
+          update({ conversationId: event.editorial.conversation_id, editorial: event.editorial })
+        } else if (event.type === 'error') {
+          throw new Error(event.message)
+        }
+      }
     } catch (e: unknown) {
       const msg = errMsg(e)
       AppToaster.show({ message: `Failed to generate: ${msg}`, intent: Intent.DANGER })
       appendErrorMessage(`Failed to generate editorial: ${msg}`)
+      clearInflight()
     } finally {
       setLoading(false)
     }
@@ -83,12 +90,21 @@ export function ConversationPage() {
     appendMessage({ role: 'user', content: text, generated: false })
     setLoading(true)
     try {
-      const full = await sendMessage(token, conversation.conversationId, text)
-      update({ editorial: full })
+      for await (const event of sendMessageStream(token, conversation.conversationId, text)) {
+        if (event.type === 'reasoning' || event.type === 'content') {
+          appendInflight(event.type, event.chunk)
+        } else if (event.type === 'done') {
+          clearInflight()
+          update({ editorial: event.editorial })
+        } else if (event.type === 'error') {
+          throw new Error(event.message)
+        }
+      }
     } catch (e: unknown) {
       const msg = errMsg(e)
       AppToaster.show({ message: `Failed to send: ${msg}`, intent: Intent.DANGER })
       appendErrorMessage(`Failed to send message: ${msg}`)
+      clearInflight()
     } finally {
       setLoading(false)
     }

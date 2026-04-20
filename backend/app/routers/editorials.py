@@ -2,6 +2,7 @@ import logging
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import StreamingResponse
 
 from app.models.requests import GenerateNewEditorialRequest, RegenerateExistingEditorialRequest
 from app.models.responses import (
@@ -13,6 +14,7 @@ from app.models.responses import (
     TemplatesResponse,
 )
 from app.routers.auth import verify_token
+from app.routers.sse import sse_stream
 from app.services import conversation as conv_service
 from app.services.llm import AVAILABLE_MODELS
 from app.services.rate_limiter import check_rate_limit
@@ -48,6 +50,19 @@ async def list_templates(token: str = Query()) -> TemplatesResponse:
         for path in sorted(_TEMPLATES_DIR.glob("*.tex")):
             templates.append(TemplateInfo(name=path.stem, content=path.read_text(encoding="utf-8")))
     return TemplatesResponse(templates=templates)
+
+
+@router.post(
+    "/generate-new-editorial-stream",
+    summary="Generate a new editorial with streaming (SSE)",
+)
+async def generate_new_editorial_stream(body: GenerateNewEditorialRequest) -> StreamingResponse:
+    verify_token(body.token)
+    check_rate_limit()
+    return StreamingResponse(
+        sse_stream(conv_service.create_conversation_stream(body.files, body.parameters)),
+        media_type="text/event-stream",
+    )
 
 
 @router.post(

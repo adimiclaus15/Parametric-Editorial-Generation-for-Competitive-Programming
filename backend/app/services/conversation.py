@@ -8,7 +8,7 @@ from app.database import get_conversations_collection
 from app.models.conversation import Conversation, File, Message, MessageRole, Parameters
 from app.models.responses import EditorialSummary
 from app.prompts.editorial import build_system_prompt, build_user_prompt
-from app.services.llm import call_llm
+from app.services.llm import call_llm, stream_llm
 
 
 def _new_id() -> str:
@@ -115,6 +115,81 @@ async def send_message(conversation_id: str, content: str, generated: bool = Fal
         _to_doc(conversation),
     )
     return conversation
+
+
+async def create_conversation_stream(files: list[File], parameters: Parameters):
+    """Async generator: yields ('reasoning'|'content', chunk) while streaming, then ('done', EditorialResponse)."""
+    from app.services.response_builder import build_editorial_response
+
+    system_prompt = build_system_prompt(parameters, files)
+    user_prompt = build_user_prompt(parameters)
+    first_msg = Message(
+        role=MessageRole.user,
+        content=f"[SYSTEM]\n{system_prompt}\n\n[USER]\n{user_prompt}",
+        generated=True,
+    )
+    pdf_files = [f for f in files if f.encoding == "base64" and f.mime_type == "application/pdf"]
+
+    yield ("prompt", first_msg.content)
+
+    reasoning_parts: list[str] = []
+    content_parts: list[str] = []
+    async for chunk_type, chunk in stream_llm(parameters.model, [first_msg], pdf_files=pdf_files or None):
+        if chunk_type == "reasoning":
+            reasoning_parts.append(chunk)
+        else:
+            content_parts.append(chunk)
+        yield (chunk_type, chunk)
+
+    reply = "".join(content_parts)
+    reasoning = "".join(reasoning_parts) or None
+    assistant_msg = Message(role=MessageRole.assistant, content=reply, generated=True, model=parameters.model, reasoning=reasoning)
+    conversation = Conversation(
+        conversation_id=_new_id(),
+        files=files,
+        parameters=parameters,
+        messages=[first_msg, assistant_msg],
+        latest_editorial=reply,
+    )
+    col = get_conversations_collection()
+    await col.insert_one(_to_doc(conversation))
+    yield ("done", await build_editorial_response(conversation))
+
+
+async def send_message_stream(conversation_id: str, content: str, generated: bool = False):
+    """Async generator: yields ('reasoning'|'content', chunk) while streaming, then ('done', EditorialResponse)."""
+    from app.services.response_builder import build_editorial_response
+
+    col = get_conversations_collection()
+    doc = await col.find_one({"conversation_id": conversation_id})
+    if doc is None:
+        raise ValueError(f"Conversation {conversation_id} not found")
+
+    conversation = _from_doc(doc)
+    reminder = (
+        "\n\nRemember: respond with the COMPLETE updated LaTeX editorial body — "
+        "include all sections, even unchanged ones. Do not omit any part."
+    )
+    user_msg = Message(role=MessageRole.user, content=content + reminder, generated=generated)
+    conversation.messages.append(user_msg)
+
+    reasoning_parts: list[str] = []
+    content_parts: list[str] = []
+    async for chunk_type, chunk in stream_llm(conversation.parameters.model, conversation.messages):
+        if chunk_type == "reasoning":
+            reasoning_parts.append(chunk)
+        else:
+            content_parts.append(chunk)
+        yield (chunk_type, chunk)
+
+    reply = "".join(content_parts)
+    reasoning = "".join(reasoning_parts) or None
+    assistant_msg = Message(role=MessageRole.assistant, content=reply, generated=False, model=conversation.parameters.model, reasoning=reasoning)
+    conversation.messages.append(assistant_msg)
+    conversation.latest_editorial = reply
+    conversation.updated_at = datetime.utcnow()
+    await col.replace_one({"conversation_id": conversation_id}, _to_doc(conversation))
+    yield ("done", await build_editorial_response(conversation))
 
 
 async def get_conversation(conversation_id: str) -> Conversation:
