@@ -48,6 +48,16 @@ def build_system_prompt(parameters: Parameters, files: list[File]) -> str:
         names = ", ".join(f.description or "problem statement" for f in pdf_files)
         files_section += f"\n\n## PDF Attachments\n\nThe following PDF files are attached as images: {names}. Refer to them when writing the editorial."
 
+    audience_section = ""
+    if parameters.audience:
+        audience_map = {
+            "Middle School": "middle-school students (ages 11–14) with basic math and programming knowledge",
+            "High-School": "high-school students (ages 15–18) with solid math background and familiarity with standard algorithms",
+            "University":  "university students with advanced math and CS knowledge, comfortable with proofs and complex algorithms",
+        }
+        description = audience_map.get(parameters.audience, parameters.audience)
+        audience_section = f"\n\n## Target Audience\n\nThis editorial is aimed at **{description}**. Calibrate the depth of explanation, assumed prerequisites, and mathematical formality accordingly."
+
     tags_section = ""
     if parameters.tags:
         tag_list = ", ".join(parameters.tags)
@@ -79,7 +89,7 @@ CRITICAL OUTPUT REQUIREMENT: Your response must be RAW LaTeX body content ONLY.
 - Explain the key observations that lead to the solution.
 - If code is provided, reference it to illustrate your explanation — do not just repeat the code verbatim.
 - Be precise, educational, and easy to follow.
-- **When asked to modify or extend the editorial**: always return the COMPLETE updated editorial, not just the changed section. The user cannot see partial responses — every reply replaces the entire document. Never say "the rest stays the same" or omit unchanged sections.{tags_section}{template_section}{files_section}"""
+- **When asked to modify or extend the editorial**: always return the COMPLETE updated editorial, not just the changed section. The user cannot see partial responses — every reply replaces the entire document. Never say "the rest stays the same" or omit unchanged sections.{audience_section}{tags_section}{template_section}{files_section}"""
 
 
 def build_user_prompt(parameters: Parameters) -> str:

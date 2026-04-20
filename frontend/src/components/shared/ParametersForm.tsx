@@ -17,6 +17,7 @@ const LENGTH_OPTIONS = [
 ]
 
 const LANGUAGE_OPTIONS = ['English', 'Romanian']
+const AUDIENCE_OPTIONS = ['Middle School', 'High-School', 'University']
 
 export function ParametersForm({ parameters, models, templates, onChange, disabled }: Props) {
   const set = (patch: Partial<Parameters>) => onChange({ ...parameters, ...patch })
@@ -62,6 +63,20 @@ export function ParametersForm({ parameters, models, templates, onChange, disabl
         >
           {LANGUAGE_OPTIONS.map((l) => (
             <option key={l} value={l}>{l}</option>
+          ))}
+        </HTMLSelect>
+      </FormGroup>
+
+      <FormGroup label="Audience" style={{ marginBottom: 12 }}>
+        <HTMLSelect
+          value={parameters.audience ?? ''}
+          onChange={(e) => set({ audience: e.target.value || undefined })}
+          disabled={disabled}
+          fill
+        >
+          <option value="">None</option>
+          {AUDIENCE_OPTIONS.map((a) => (
+            <option key={a} value={a}>{a}</option>
           ))}
         </HTMLSelect>
       </FormGroup>
