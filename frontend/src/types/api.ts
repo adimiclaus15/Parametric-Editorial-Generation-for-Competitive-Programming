@@ -16,6 +16,7 @@ export interface Parameters {
   message?: string
   template?: string
   tags?: string[]
+  audience?: string
 }
 
 export interface TemplateInfo {
