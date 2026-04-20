@@ -93,6 +93,68 @@ def _dummy_response(payload: dict) -> str:
     return f"\\section{{Dummy Editorial}}\n\nThis is a dummy response — no real API call was made.\n\nPayload that would have been sent:\n\\begin{{verbatim}}\n{payload_json}\n\\end{{verbatim}}\n"
 
 
+async def stream_llm(model: str, messages: list[Message], pdf_files: list[File] | None = None):
+    """Async generator: yields ('reasoning'|'content', chunk) tuples."""
+    import asyncio
+    vision = _MODEL_VISION.get(model, False)
+    effective_pdfs = pdf_files if (vision and pdf_files) else None
+
+    payload = {
+        "model": model,
+        "messages": _build_message_dicts(messages, effective_pdfs),
+        "temperature": 0.7,
+        "max_tokens": 100000,
+        "stream": True,
+    }
+
+    if model == DUMMY_MODEL_ID:
+        text = _dummy_response(payload)
+        for word in text.split(" "):
+            yield ("content", word + " ")
+            await asyncio.sleep(0.01)
+        return
+
+    headers = {
+        "Authorization": f"Bearer {settings.together_api_key}",
+        "Content-Type": "application/json",
+    }
+    async with httpx.AsyncClient(timeout=600.0) as client:
+        logger.info("Streaming Together API: model=%s, messages=%d, vision=%s", model, len(messages), vision and bool(effective_pdfs))
+        try:
+            async with client.stream(
+                "POST",
+                f"{_TOGETHER_BASE_URL}/chat/completions",
+                json=payload,
+                headers=headers,
+            ) as response:
+                if response.status_code != 200:
+                    body = await response.aread()
+                    raise RuntimeError(f"Together API returned {response.status_code}: {body.decode()[:500]}")
+                async for line in response.aiter_lines():
+                    if not line.startswith("data: "):
+                        continue
+                    data_str = line[6:]
+                    if data_str == "[DONE]":
+                        break
+                    try:
+                        data = json.loads(data_str)
+                        delta = data["choices"][0]["delta"]
+                        reasoning_chunk = delta.get("reasoning")
+                        if reasoning_chunk:
+                            yield ("reasoning", reasoning_chunk)
+                        content_chunk = delta.get("content")
+                        if content_chunk:
+                            yield ("content", content_chunk)
+                    except Exception:
+                        continue
+        except httpx.ReadTimeout:
+            raise RuntimeError("Together AI did not respond within 10 minutes — try again.")
+        except httpx.ConnectError:
+            raise RuntimeError("Could not connect to Together AI — check your network.")
+        except httpx.HTTPError as exc:
+            raise RuntimeError(f"Network error communicating with Together AI: {type(exc).__name__}") from exc
+
+
 async def call_llm(model: str, messages: list[Message], pdf_files: list[File] | None = None) -> tuple[str, str | None]:
     """Call TogetherAI chat completion and return the assistant reply text."""
     vision = _MODEL_VISION.get(model, False)

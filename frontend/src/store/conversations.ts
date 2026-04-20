@@ -7,6 +7,8 @@ export interface ConversationState {
   files: FileAttachment[]
   parameters: Parameters
   isLoading: boolean
+  inflightReasoning: string | null
+  inflightContent: string | null
 }
 
 const LAST_MODEL_KEY = 'editoriallm_last_model'
@@ -27,6 +29,8 @@ interface ConversationsStore {
   reset: () => void
   appendMessage: (msg: Omit<Message, 'timestamp'>) => void
   appendErrorMessage: (text: string) => void
+  appendInflight: (type: 'reasoning' | 'content', chunk: string) => void
+  clearInflight: () => void
 }
 
 function defaultConversation(model = ''): ConversationState {
@@ -36,6 +40,8 @@ function defaultConversation(model = ''): ConversationState {
     files: [],
     parameters: { ...DEFAULT_PARAMS, model },
     isLoading: false,
+    inflightReasoning: null,
+    inflightContent: null,
   }
 }
 
@@ -96,4 +102,15 @@ export const useConversationsStore = create<ConversationsStore>((set) => ({
         : { conversation_id: '', created_at: '', updated_at: '', files: [], parameters: s.conversation.parameters, messages: [errorMsg], latest_editorial: '' }
       return { conversation: { ...s.conversation, editorial } }
     }),
+
+  appendInflight: (type, chunk) =>
+    set((s) => {
+      if (type === 'reasoning') {
+        return { conversation: { ...s.conversation, inflightReasoning: (s.conversation.inflightReasoning ?? '') + chunk } }
+      }
+      return { conversation: { ...s.conversation, inflightContent: (s.conversation.inflightContent ?? '') + chunk } }
+    }),
+
+  clearInflight: () =>
+    set((s) => ({ conversation: { ...s.conversation, inflightReasoning: null, inflightContent: null } })),
 }))

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Tag, Dialog, DialogBody } from '@blueprintjs/core'
 import type { Message } from '../../types/api'
 
-const CLAMP_LINES = 3
+const CLAMP_LINES = 4
 
 interface Props {
   message: Message
@@ -26,7 +26,7 @@ export function MessageBubble({ message, modelName }: Props) {
   const label = isError ? 'Error' : isUser ? 'You' : (modelName ?? message.model ?? 'AI')
 
   const reasoningPreview = message.reasoning
-    ? message.reasoning.split('\n').filter((l) => l.trim()).slice(0, 2).join('\n')
+    ? message.reasoning.split('\n').filter((l) => l.trim()).slice(0, 4).join('\n')
     : null
 
   const bubbleBg = isError
