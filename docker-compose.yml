@@ -1,0 +1,55 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: editoriallm-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - MONGODB_URI=mongodb://mongodb:27017
+      - MONGODB_DB=editoriallm
+      - SECRET_TOKEN=${SECRET_TOKEN}
+      - TOGETHER_API_KEY=${TOGETHER_API_KEY}
+      - TOGETHER_MODEL=meta-llama/Llama-3.3-70B-Instruct-Turbo
+    volumes:
+      - ./templates:/templates
+    depends_on:
+      - mongodb
+    networks:
+      - editoriallm-network
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: editoriallm-frontend
+    ports:
+      - "5173:80"
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    depends_on:
+      - backend
+    networks:
+      - editoriallm-network
+    restart: unless-stopped
+
+  mongodb:
+    image: mongo:7
+    container_name: editoriallm-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb-data:/data/db
+    networks:
+      - editoriallm-network
+    restart: unless-stopped
+
+volumes:
+  mongodb-data:
+    driver: local
+
+networks:
+  editoriallm-network:
+    driver: bridge
