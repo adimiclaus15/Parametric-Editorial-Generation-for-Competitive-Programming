@@ -1,0 +1,43 @@
+\documentclass{scrartcl}
+\usepackage[romanian]{babel}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{microtype}
+\usepackage{comment}
+\usepackage{listings}
+\usepackage{amsmath,amsthm}
+\usepackage[libertine]{newtx}
+\usepackage{bm}
+\usepackage{tikz}
+\usepackage{hyperref}
+\usepackage[nameinlink]{cleveref}
+\usepackage{inconsolata}
+\hypersetup{colorlinks=true,linkcolor=RoyalBlue}
+\usetikzlibrary{calc}
+\pgfdeclarelayer{background}
+\pgfdeclarelayer{foreground}
+\pgfsetlayers{background,main,foreground}
+
+\title{Editorial [[COMPETITION NAME]]}
+\author{}
+\date{}
+
+\lstset{basicstyle=\footnotesize\ttfamily,breaklines=true}
+
+\newcommand{\probauthor}[1]{{\flushright\textit{Autor problemă:} \textsc{#1}}\vspace{.5cm}}
+
+\newtheorem{observation}{Observație}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}{Definiție}
+
+\begin{document}
+\maketitle
+
+\section*{Problem [[PROBLEM NAME]]}
+\probauthor{[[AUTHOR NAME]]}
+
+[[SHORT EXPLANATION OF PROBLEM STATEMENT]]
+
+[[MAIN SOLUTION EXPLANATION]]
+
+\end{document}
