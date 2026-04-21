@@ -5,6 +5,15 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from app.config import settings as _settings
+from app.database import close_client, get_conversations_collection
+from app.routers import auth, editorials, messages
+
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
@@ -19,14 +28,6 @@ for _bin in _REQUIRED_BINARIES:
             f"Required binary '{_bin}' not found in PATH. "
             f"Install it (e.g. `apt install texlive-full`) before starting the server."
         )
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
-
-from app.config import settings as _settings
-from app.database import close_client, get_conversations_collection
-from app.routers import auth, editorials, messages
-
 _DIST = Path(__file__).parent.parent.parent / "frontend" / "dist"
 
 
@@ -37,6 +38,7 @@ async def lifespan(app: FastAPI):
     await col.create_index([("created_at", -1)])
     yield
     await close_client()
+
 
 app = FastAPI(
     title="EditoriaLLM API",
@@ -80,7 +82,9 @@ if _DIST.is_dir():
         if candidate.is_file():
             return FileResponse(candidate)
         return FileResponse(_DIST / "index.html")
+
 else:
+
     @app.get("/", include_in_schema=False)
     async def root() -> dict:
         return {"message": "EditoriaLLM API — see /docs for Swagger UI"}
