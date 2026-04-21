@@ -26,11 +26,11 @@ jobs:
           context: frontend
           file: frontend/Dockerfile
           push: true
-          tags: ghcr.io/theodormoroianu/editoriallm:frontend-latest
+          tags: ghcr.io/theodormoroianu/editoriallm-frontend:latest
       - name: Build and push Docker image
         uses: docker/build-push-action@f2a1d5e99d037542a71f64918e516c093c6f3fc4
         with:
           context: backend
           file: backend/Dockerfile
           push: true
-          tags: ghcr.io/theodormoroianu/editoriallm:backend-latest
+          tags: ghcr.io/theodormoroianu/editoriallm-backend:latest
