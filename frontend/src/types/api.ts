@@ -17,6 +17,8 @@ export interface Parameters {
   template?: string
   tags?: string[]
   audience?: string
+  temperature: number
+  reasoning_effort?: string
 }
 
 export interface TemplateInfo {

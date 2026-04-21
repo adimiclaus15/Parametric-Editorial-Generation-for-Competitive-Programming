@@ -50,6 +50,7 @@ AVAILABLE_MODELS = [
 _MODEL_VISION: dict[str, bool] = {str(m["id"]): bool(m["vision"]) for m in AVAILABLE_MODELS}
 
 
+
 def _pdf_base64_to_image_base64_list(pdf_b64: str, dpi: int = 150) -> list[str]:
     """Render each page of a base64-encoded PDF to a base64 PNG."""
     import fitz  # type: ignore  # pymupdf — installed in project venv
@@ -93,18 +94,19 @@ def _dummy_response(payload: dict) -> str:
     return f"\\section{{Dummy Editorial}}\n\nThis is a dummy response — no real API call was made.\n\nPayload that would have been sent:\n\\begin{{verbatim}}\n{payload_json}\n\\end{{verbatim}}\n"
 
 
-async def stream_llm(model: str, messages: list[Message], pdf_files: list[File] | None = None):
+async def stream_llm(model: str, messages: list[Message], pdf_files: list[File] | None = None, temperature: float = 0.7, reasoning_effort: str | None = None):
     """Async generator: yields ('reasoning'|'content', chunk) tuples."""
     import asyncio
     vision = _MODEL_VISION.get(model, False)
     effective_pdfs = pdf_files if (vision and pdf_files) else None
 
-    payload = {
+    payload: dict = {
         "model": model,
         "messages": _build_message_dicts(messages, effective_pdfs),
-        "temperature": 0.7,
+        "temperature": temperature,
         "max_tokens": 100000,
         "stream": True,
+        **({"reasoning_effort": reasoning_effort} if reasoning_effort else {}),
     }
 
     if model == DUMMY_MODEL_ID:
@@ -119,7 +121,7 @@ async def stream_llm(model: str, messages: list[Message], pdf_files: list[File] 
         "Content-Type": "application/json",
     }
     async with httpx.AsyncClient(timeout=600.0) as client:
-        logger.info("Streaming Together API: model=%s, messages=%d, vision=%s", model, len(messages), vision and bool(effective_pdfs))
+        logger.info("Streaming Together API: model=%s, messages=%d, vision=%s, temperature=%s, reasoning_effort=%s", model, len(messages), vision and bool(effective_pdfs), temperature, reasoning_effort)
         try:
             async with client.stream(
                 "POST",
@@ -155,16 +157,17 @@ async def stream_llm(model: str, messages: list[Message], pdf_files: list[File] 
             raise RuntimeError(f"Network error communicating with Together AI: {type(exc).__name__}") from exc
 
 
-async def call_llm(model: str, messages: list[Message], pdf_files: list[File] | None = None) -> tuple[str, str | None]:
+async def call_llm(model: str, messages: list[Message], pdf_files: list[File] | None = None, temperature: float = 0.7, reasoning_effort: str | None = None) -> tuple[str, str | None]:
     """Call TogetherAI chat completion and return the assistant reply text."""
     vision = _MODEL_VISION.get(model, False)
     effective_pdfs = pdf_files if (vision and pdf_files) else None
 
-    payload = {
+    payload: dict = {
         "model": model,
         "messages": _build_message_dicts(messages, effective_pdfs),
-        "temperature": 0.7,
+        "temperature": temperature,
         "max_tokens": 100000,
+        **({"reasoning_effort": reasoning_effort} if reasoning_effort else {}),
     }
 
     if model == DUMMY_MODEL_ID:
@@ -175,7 +178,7 @@ async def call_llm(model: str, messages: list[Message], pdf_files: list[File] | 
         "Content-Type": "application/json",
     }
     async with httpx.AsyncClient(timeout=600.0) as client:
-        logger.info("Calling Together API: model=%s, messages=%d, vision=%s", model, len(messages), vision and bool(effective_pdfs))
+        logger.info("Calling Together API: model=%s, messages=%d, vision=%s, temperature=%s, reasoning_effort=%s", model, len(messages), vision and bool(effective_pdfs), temperature, reasoning_effort)
         try:
             response = await client.post(
                 f"{_TOGETHER_BASE_URL}/chat/completions",
