@@ -180,10 +180,8 @@ export function LeftPanel({ conversation, models, templates, onUpdate, onGenerat
           disabled={disabled}
         />
 
-        <Divider style={{ margin: '12px 0' }} />
-
         {/* Statement section */}
-        <H5 style={{ margin: '0 0 8px' }}>Problem statement</H5>
+        <H5 style={{ margin: '8px 0 8px' }}>Problem statement</H5>
         <Button
           icon={statementFile ? 'edit' : 'document'}
           intent={statementFile ? Intent.NONE : Intent.PRIMARY}

@@ -17,6 +17,7 @@ const DEFAULT_PARAMS: Parameters = {
   length: 'medium',
   language: 'English',
   model: '',
+  temperature: 0.7,
 }
 
 interface ConversationsStore {
