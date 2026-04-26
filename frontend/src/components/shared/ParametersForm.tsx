@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Divider, HTMLSelect, Slider } from '@blueprintjs/core'
+import { Divider, HTMLSelect, NumericInput } from '@blueprintjs/core'
 import type { Parameters, TemplateInfo } from '../../types/api'
 import type { ModelInfo } from '../../types/api'
 
@@ -30,7 +30,8 @@ const HELP: Record<string, string> = {
   Model: 'The LLM used to generate the editorial. Hover each option in the dropdown for a description. Vision-capable models are required when uploading a PDF statement.',
   Length: 'Controls how detailed the editorial is. Short focuses on the core insight; Long includes worked examples, complexity analysis, and edge cases.',
   Language: 'The language the editorial will be written in.',
-  Temperature: 'Controls randomness. Lower values (e.g. 0.2) make output more focused and deterministic; higher values (e.g. 0.9) make it more creative and varied. 0.7 is a good default.',
+  Temperature: 'Controls randomness. Lower values (e.g. 0.2) make output more focused and deterministic; higher values (e.g. 0.9) make it more creative and varied. Default lets the model choose.',
+  Seed: 'Fix the random seed for reproducible outputs. Same seed + same prompt = same result (approximately). Default lets the model choose.',
   Effort: 'Reasoning effort for models that support chain-of-thought thinking (e.g. DeepSeek R1). Higher effort means more internal reasoning before writing — slower but better for hard problems.',
   Audience: 'Calibrates depth and assumed prerequisites. Middle School uses basic math; University assumes familiarity with proofs and advanced algorithms.',
   Template: 'A LaTeX style template to match. The model will copy its structure and formatting conventions, not its content.',
@@ -144,13 +145,58 @@ export function ParametersForm({ parameters, models, templates, onChange, disabl
       )}
 
       <Row label="Temperature">
-        <div style={{ padding: '2px 16px 10px' }}>
-          <Slider
-            min={0} max={1} stepSize={0.05} labelStepSize={0.5}
-            value={parameters.temperature}
-            onChange={(v) => set({ temperature: v })}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%' }}>
+          <HTMLSelect
+            value={parameters.temperature !== undefined ? 'custom' : 'default'}
+            onChange={(e) => set({ temperature: e.target.value === 'custom' ? 0.7 : undefined })}
             disabled={disabled}
-          />
+            style={{ flex: '2', minWidth: 0 }}
+            fill
+          >
+            <option value="default">Default</option>
+            <option value="custom">Custom</option>
+          </HTMLSelect>
+          {parameters.temperature !== undefined && (
+            <HTMLSelect
+              value={parameters.temperature}
+              onChange={(e) => set({ temperature: parseFloat(e.target.value) })}
+              disabled={disabled}
+              style={{ flex: '3', minWidth: 0 }}
+              fill
+            >
+              {[0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0].map((v) => (
+                <option key={v} value={v}>{v.toFixed(1)}</option>
+              ))}
+            </HTMLSelect>
+          )}
+        </div>
+      </Row>
+
+      <Row label="Seed">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%' }}>
+          <HTMLSelect
+            value={parameters.seed !== undefined ? 'custom' : 'default'}
+            onChange={(e) => set({ seed: e.target.value === 'custom' ? 42 : undefined })}
+            disabled={disabled}
+            style={{ flex: '2', minWidth: 0 }}
+            fill
+          >
+            <option value="default">Default</option>
+            <option value="custom">Custom</option>
+          </HTMLSelect>
+          {parameters.seed !== undefined && (
+            <NumericInput
+              value={parameters.seed}
+              onValueChange={(v) => set({ seed: Number.isFinite(v) ? Math.round(v) : 0 })}
+              min={0}
+              max={2147483647}
+              stepSize={1}
+              disabled={disabled}
+              buttonPosition="none"
+              style={{ flex: '3', minWidth: 0 }}
+              fill
+            />
+          )}
         </div>
       </Row>
     </>
