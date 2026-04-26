@@ -147,7 +147,7 @@ export function ParametersForm({ parameters, models, templates, onChange, disabl
       <Row label="Temperature">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%' }}>
           <HTMLSelect
-            value={parameters.temperature !== undefined ? 'custom' : 'default'}
+            value={parameters.temperature != null ? 'custom' : 'default'}
             onChange={(e) => set({ temperature: e.target.value === 'custom' ? 0.7 : undefined })}
             disabled={disabled}
             style={{ flex: '2', minWidth: 0 }}
@@ -156,7 +156,7 @@ export function ParametersForm({ parameters, models, templates, onChange, disabl
             <option value="default">Default</option>
             <option value="custom">Custom</option>
           </HTMLSelect>
-          {parameters.temperature !== undefined && (
+          {parameters.temperature != null && (
             <HTMLSelect
               value={parameters.temperature}
               onChange={(e) => set({ temperature: parseFloat(e.target.value) })}
@@ -175,7 +175,7 @@ export function ParametersForm({ parameters, models, templates, onChange, disabl
       <Row label="Seed">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%' }}>
           <HTMLSelect
-            value={parameters.seed !== undefined ? 'custom' : 'default'}
+            value={parameters.seed != null ? 'custom' : 'default'}
             onChange={(e) => set({ seed: e.target.value === 'custom' ? 42 : undefined })}
             disabled={disabled}
             style={{ flex: '2', minWidth: 0 }}
@@ -184,7 +184,7 @@ export function ParametersForm({ parameters, models, templates, onChange, disabl
             <option value="default">Default</option>
             <option value="custom">Custom</option>
           </HTMLSelect>
-          {parameters.seed !== undefined && (
+          {parameters.seed != null && (
             <NumericInput
               value={parameters.seed}
               onValueChange={(v) => set({ seed: Number.isFinite(v) ? Math.round(v) : 0 })}

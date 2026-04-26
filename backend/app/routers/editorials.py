@@ -59,6 +59,7 @@ async def list_templates(token: str = Query()) -> TemplatesResponse:
 async def generate_new_editorial_stream(body: GenerateNewEditorialRequest) -> StreamingResponse:
     verify_token(body.token)
     check_rate_limit()
+    logger.info("Request parameters: %s", body.parameters.model_dump())
     return StreamingResponse(
         sse_stream(conv_service.create_conversation_stream(body.files, body.parameters)),
         media_type="text/event-stream",
