@@ -15,6 +15,7 @@ dependencies = [
     "pymongo[srv]>=4.10.0",
     "aiofiles>=23.0.0",
     "pymupdf>=1.27.2.2",
+    "openai>=2.32.0",
 ]
 
 [build-system]
