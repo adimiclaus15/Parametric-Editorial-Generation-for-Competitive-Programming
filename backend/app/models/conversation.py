@@ -32,7 +32,8 @@ class Parameters(BaseModel):
     template: str | None = None  # filename stem of a template in templates/ (e.g. "editorial")
     tags: list[str] = []  # algorithmic tags hinting at the solution approach
     audience: str | None = None  # target audience: "Middle School", "High-School", "University"
-    temperature: float = 0.7
+    temperature: float | None = None  # None = model default
+    seed: int | None = None
     reasoning_effort: str | None = None  # "low", "medium", "high", or None for model default
 
 

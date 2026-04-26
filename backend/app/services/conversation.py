@@ -36,7 +36,7 @@ async def create_conversation(files: list[File], parameters: Parameters) -> Conv
     )
 
     pdf_files = [f for f in files if f.encoding == "base64" and f.mime_type == "application/pdf"]
-    reply, reasoning = await call_llm(parameters.model, [first_msg], pdf_files=pdf_files or None, temperature=parameters.temperature, reasoning_effort=parameters.reasoning_effort)
+    reply, reasoning = await call_llm(parameters.model, [first_msg], pdf_files=pdf_files or None, temperature=parameters.temperature, seed=parameters.seed, reasoning_effort=parameters.reasoning_effort)
     assistant_msg = Message(role=MessageRole.assistant, content=reply, generated=True, model=parameters.model, reasoning=reasoning)
 
     conversation = Conversation(
@@ -73,7 +73,7 @@ async def regenerate_editorial(conversation_id: str, parameters: Parameters) -> 
     )
     llm_messages.append(new_user_msg)
 
-    reply, reasoning = await call_llm(parameters.model, llm_messages, temperature=parameters.temperature, reasoning_effort=parameters.reasoning_effort)
+    reply, reasoning = await call_llm(parameters.model, llm_messages, temperature=parameters.temperature, seed=parameters.seed, reasoning_effort=parameters.reasoning_effort)
     assistant_msg = Message(role=MessageRole.assistant, content=reply, generated=True, model=parameters.model, reasoning=reasoning)
 
     conversation.messages.append(new_user_msg)
@@ -103,7 +103,7 @@ async def send_message(conversation_id: str, content: str, generated: bool = Fal
     user_msg = Message(role=MessageRole.user, content=content + reminder, generated=generated)
     conversation.messages.append(user_msg)
 
-    reply, reasoning = await call_llm(conversation.parameters.model, conversation.messages, temperature=conversation.parameters.temperature, reasoning_effort=conversation.parameters.reasoning_effort)
+    reply, reasoning = await call_llm(conversation.parameters.model, conversation.messages, temperature=conversation.parameters.temperature, seed=conversation.parameters.seed, reasoning_effort=conversation.parameters.reasoning_effort)
     assistant_msg = Message(role=MessageRole.assistant, content=reply, generated=False, model=conversation.parameters.model, reasoning=reasoning)
 
     conversation.messages.append(assistant_msg)
@@ -134,7 +134,7 @@ async def create_conversation_stream(files: list[File], parameters: Parameters):
 
     reasoning_parts: list[str] = []
     content_parts: list[str] = []
-    async for chunk_type, chunk in stream_llm(parameters.model, [first_msg], pdf_files=pdf_files or None, temperature=parameters.temperature, reasoning_effort=parameters.reasoning_effort):
+    async for chunk_type, chunk in stream_llm(parameters.model, [first_msg], pdf_files=pdf_files or None, temperature=parameters.temperature, seed=parameters.seed, reasoning_effort=parameters.reasoning_effort):
         if chunk_type == "reasoning":
             reasoning_parts.append(chunk)
         else:
@@ -175,7 +175,7 @@ async def send_message_stream(conversation_id: str, content: str, generated: boo
 
     reasoning_parts: list[str] = []
     content_parts: list[str] = []
-    async for chunk_type, chunk in stream_llm(conversation.parameters.model, conversation.messages, temperature=conversation.parameters.temperature, reasoning_effort=conversation.parameters.reasoning_effort):
+    async for chunk_type, chunk in stream_llm(conversation.parameters.model, conversation.messages, temperature=conversation.parameters.temperature, seed=conversation.parameters.seed, reasoning_effort=conversation.parameters.reasoning_effort):
         if chunk_type == "reasoning":
             reasoning_parts.append(chunk)
         else:

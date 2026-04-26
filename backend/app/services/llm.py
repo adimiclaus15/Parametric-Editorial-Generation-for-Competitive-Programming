@@ -177,7 +177,7 @@ async def _iter_google_stream(stream):
         yield ("reasoning" if in_thought else "content"), buf
 
 
-async def stream_llm(model: str, messages: list[Message], pdf_files: list[File] | None = None, temperature: float = 0.7, reasoning_effort: str | None = None):
+async def stream_llm(model: str, messages: list[Message], pdf_files: list[File] | None = None, temperature: float | None = None, seed: int | None = None, reasoning_effort: str | None = None):
     """Async generator: yields ('reasoning'|'content', chunk) tuples."""
     import asyncio
 
@@ -194,13 +194,16 @@ async def stream_llm(model: str, messages: list[Message], pdf_files: list[File] 
         return
 
     client = _make_client(model)
-    logger.info("Streaming model=%s, messages=%d, vision=%s, temperature=%s, reasoning_effort=%s",
-                model, len(messages), vision and bool(effective_pdfs), temperature, reasoning_effort)
+    logger.info(
+        "Streaming — model=%s  messages=%d  vision=%s  temperature=%s  seed=%s  reasoning_effort=%s  max_tokens=%d  extra_body=%s",
+        model, len(messages), vision and bool(effective_pdfs), temperature, seed, reasoning_effort, 100000, extra,
+    )
     try:
         stream = await client.chat.completions.create(
             model=model,
             messages=message_dicts,
-            temperature=temperature,
+            **({"temperature": temperature} if temperature is not None else {}),
+            **({"seed": seed} if seed is not None else {}),
             max_tokens=100000,
             stream=True,
             extra_body=extra,
@@ -223,7 +226,7 @@ async def stream_llm(model: str, messages: list[Message], pdf_files: list[File] 
         raise RuntimeError(f"LLM request failed: {exc}") from exc
 
 
-async def call_llm(model: str, messages: list[Message], pdf_files: list[File] | None = None, temperature: float = 0.7, reasoning_effort: str | None = None) -> tuple[str, str | None]:
+async def call_llm(model: str, messages: list[Message], pdf_files: list[File] | None = None, temperature: float | None = None, seed: int | None = None, reasoning_effort: str | None = None) -> tuple[str, str | None]:
     """Call LLM and return (content, reasoning) tuple."""
     vision = _MODEL_VISION.get(model, False)
     effective_pdfs = pdf_files if (vision and pdf_files) else None
@@ -234,13 +237,16 @@ async def call_llm(model: str, messages: list[Message], pdf_files: list[File] | 
         return _dummy_response(message_dicts, extra), None
 
     client = _make_client(model)
-    logger.info("Calling model=%s, messages=%d, vision=%s, temperature=%s, reasoning_effort=%s",
-                model, len(messages), vision and bool(effective_pdfs), temperature, reasoning_effort)
+    logger.info(
+        "Calling  — model=%s  messages=%d  vision=%s  temperature=%s  seed=%s  reasoning_effort=%s  max_tokens=%d  extra_body=%s",
+        model, len(messages), vision and bool(effective_pdfs), temperature, seed, reasoning_effort, 100000, extra,
+    )
     try:
         response = await client.chat.completions.create(
             model=model,
             messages=message_dicts,
-            temperature=temperature,
+            **({"temperature": temperature} if temperature is not None else {}),
+            **({"seed": seed} if seed is not None else {}),
             max_tokens=100000,
             extra_body=extra,
         )

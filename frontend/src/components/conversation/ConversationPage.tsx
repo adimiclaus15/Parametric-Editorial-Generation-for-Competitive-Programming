@@ -16,8 +16,11 @@ import {
 
 export function ConversationPage() {
   const token = useAuthStore((s) => s.token!)
-  const { conversation, models, templates, update, reset, appendMessage, appendErrorMessage, appendInflight, clearInflight } = useConversationsStore()
+  const { conversation, models, templates, update, reset, appendMessage, appendErrorMessage } = useConversationsStore()
   const initialLoadDone = useRef(false)
+  const inflightReasoningRef = useRef<HTMLDivElement>(null)
+  const inflightContentRef = useRef<HTMLDivElement>(null)
+
   const setLoading = (v: boolean) => update({ isLoading: v })
 
   // On mount: if ?conversation_id= is in the URL, load that conversation
@@ -56,30 +59,83 @@ export function ConversationPage() {
       ? e.response.data.detail
       : e instanceof Error ? e.message : 'Unknown error'
 
+  // Buffers chunks and flushes to DOM once per animation frame — zero React re-renders during streaming.
+  const makeStreamBuffer = () => {
+    const buf = { reasoning: '', content: '' }
+    let rafId: number | null = null
+    let contentStarted = false
+
+    const flush = () => {
+      rafId = null
+      if (buf.reasoning && inflightReasoningRef.current) {
+        inflightReasoningRef.current.textContent = (inflightReasoningRef.current.textContent ?? '') + buf.reasoning
+        buf.reasoning = ''
+      }
+      if (buf.content && inflightContentRef.current) {
+        if (!contentStarted) {
+          contentStarted = true
+          // Collapse the reasoning box once content starts arriving
+          if (inflightReasoningRef.current) {
+            inflightReasoningRef.current.style.display = '-webkit-box'
+            inflightReasoningRef.current.style.webkitLineClamp = '4'
+            inflightReasoningRef.current.style.overflow = 'hidden'
+          }
+        }
+        inflightContentRef.current.textContent = (inflightContentRef.current.textContent ?? '') + buf.content
+        buf.content = ''
+      }
+    }
+
+    const push = (type: 'reasoning' | 'content', chunk: string) => {
+      buf[type] += chunk
+      if (rafId === null) rafId = requestAnimationFrame(flush)
+    }
+
+    const cancel = () => {
+      if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null }
+    }
+
+    return { push, cancel }
+  }
+
+  const startStreaming = () => {
+    if (inflightReasoningRef.current) inflightReasoningRef.current.textContent = ''
+    if (inflightContentRef.current) inflightContentRef.current.textContent = ''
+    update({ isStreaming: true })
+  }
+
+  const stopStreaming = () => {
+    update({ isStreaming: false })
+  }
+
   const handleGenerate = async () => {
     const { conversation: current } = useConversationsStore.getState()
     const { files, parameters } = current
     reset()
     update({ files, parameters })
     setLoading(true)
+    startStreaming()
+    const { push, cancel } = makeStreamBuffer()
     try {
       for await (const event of generateNewEditorialStream(token, files, parameters)) {
         if (event.type === 'prompt') {
           appendMessage({ role: 'user', content: event.chunk, generated: true })
         } else if (event.type === 'reasoning' || event.type === 'content') {
-          appendInflight(event.type, event.chunk)
+          push(event.type, event.chunk)
         } else if (event.type === 'done') {
-          clearInflight()
+          cancel()
+          stopStreaming()
           update({ conversationId: event.editorial.conversation_id, editorial: event.editorial })
         } else if (event.type === 'error') {
           throw new Error(event.message)
         }
       }
     } catch (e: unknown) {
+      cancel()
+      stopStreaming()
       const msg = errMsg(e)
       AppToaster.show({ message: `Failed to generate: ${msg}`, intent: Intent.DANGER })
       appendErrorMessage(`Failed to generate editorial: ${msg}`)
-      clearInflight()
     } finally {
       setLoading(false)
     }
@@ -89,22 +145,26 @@ export function ConversationPage() {
     if (!conversation.conversationId) return
     appendMessage({ role: 'user', content: text, generated: false })
     setLoading(true)
+    startStreaming()
+    const { push, cancel } = makeStreamBuffer()
     try {
       for await (const event of sendMessageStream(token, conversation.conversationId, text)) {
         if (event.type === 'reasoning' || event.type === 'content') {
-          appendInflight(event.type, event.chunk)
+          push(event.type, event.chunk)
         } else if (event.type === 'done') {
-          clearInflight()
+          cancel()
+          stopStreaming()
           update({ editorial: event.editorial })
         } else if (event.type === 'error') {
           throw new Error(event.message)
         }
       }
     } catch (e: unknown) {
+      cancel()
+      stopStreaming()
       const msg = errMsg(e)
       AppToaster.show({ message: `Failed to send: ${msg}`, intent: Intent.DANGER })
       appendErrorMessage(`Failed to send message: ${msg}`)
-      clearInflight()
     } finally {
       setLoading(false)
     }
@@ -137,7 +197,13 @@ export function ConversationPage() {
       <Separator style={separatorStyle} />
 
       <Panel id="chat" defaultSize={30} minSize={18}>
-        <ChatPanel conversation={conversation} models={models} onSendMessage={handleSendMessage} />
+        <ChatPanel
+          conversation={conversation}
+          models={models}
+          onSendMessage={handleSendMessage}
+          inflightReasoningRef={inflightReasoningRef}
+          inflightContentRef={inflightContentRef}
+        />
       </Panel>
 
       <Separator style={separatorStyle} />

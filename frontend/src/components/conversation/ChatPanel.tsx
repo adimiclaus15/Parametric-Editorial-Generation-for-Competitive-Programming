@@ -19,9 +19,11 @@ interface Props {
   conversation: ConversationState
   models: ModelInfo[]
   onSendMessage: (text: string) => void
+  inflightReasoningRef: React.RefObject<HTMLDivElement | null>
+  inflightContentRef: React.RefObject<HTMLDivElement | null>
 }
 
-export function ChatPanel({ conversation, models, onSendMessage }: Props) {
+export function ChatPanel({ conversation, models, onSendMessage, inflightReasoningRef, inflightContentRef }: Props) {
   const [input, setInput] = useState('')
   const [rawOpen, setRawOpen] = useState(false)
   const [phraseIdx, setPhraseIdx] = useState(0)
@@ -42,7 +44,14 @@ export function ChatPanel({ conversation, models, onSendMessage }: Props) {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages.length, conversation.isLoading, conversation.inflightContent, conversation.inflightReasoning])
+  }, [messages.length, conversation.isLoading])
+
+  // Scroll to bottom while streaming without depending on React state
+  useEffect(() => {
+    if (!conversation.isStreaming) return
+    const id = setInterval(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 500)
+    return () => clearInterval(id)
+  }, [conversation.isStreaming])
 
   const handleSend = () => {
     const text = input.trim()
@@ -91,36 +100,27 @@ export function ChatPanel({ conversation, models, onSendMessage }: Props) {
             modelName={m.model ? modelNameMap[m.model] : undefined}
           />
         ))}
-        {(conversation.inflightReasoning != null || conversation.inflightContent != null) && (
+        {conversation.isStreaming && (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', marginBottom: 12 }}>
-            {conversation.inflightReasoning != null && (() => {
-              const collapsed = !!conversation.inflightContent
-              return (
-                <div style={{
-                  maxWidth: '80%',
-                  background: 'var(--bubble-reasoning-bg)', color: 'var(--bubble-reasoning-color)',
-                  borderRadius: 6, padding: '6px 10px 2px', marginBottom: 4,
-                  fontSize: 11, lineHeight: 1.5, fontStyle: 'italic', opacity: 0.85,
-                  wordBreak: 'break-word',
-                  ...(collapsed ? {
-                    display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-                  } : { whiteSpace: 'pre-wrap' }),
-                }}>
-                  <span style={{ fontWeight: 600, fontSize: 10, opacity: 0.7, display: 'block', marginBottom: 2 }}>Reasoning</span>
-                  {conversation.inflightReasoning}
-                </div>
-              )
-            })()}
-            {conversation.inflightContent != null && (
-              <div style={{
+            <div
+              ref={inflightReasoningRef}
+              style={{
+                maxWidth: '80%',
+                background: 'var(--bubble-reasoning-bg)', color: 'var(--bubble-reasoning-color)',
+                borderRadius: 6, padding: '6px 10px 2px', marginBottom: 4,
+                fontSize: 11, lineHeight: 1.5, fontStyle: 'italic', opacity: 0.85,
+                wordBreak: 'break-word', whiteSpace: 'pre-wrap',
+              }}
+            />
+            <div
+              ref={inflightContentRef}
+              style={{
                 maxWidth: '80%',
                 background: 'var(--bubble-ai-bg)', color: 'var(--bubble-ai-color)',
                 borderRadius: 6, padding: '8px 12px 4px', marginBottom: 6,
                 fontSize: 13, lineHeight: 1.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word',
-              }}>
-                {conversation.inflightContent || <span style={{ opacity: 0.4 }}>Waiting for response…</span>}
-              </div>
-            )}
+              }}
+            />
           </div>
         )}
         <div ref={bottomRef} />
