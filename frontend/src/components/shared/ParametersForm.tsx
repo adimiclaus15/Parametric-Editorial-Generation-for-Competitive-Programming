@@ -18,7 +18,7 @@ const LENGTH_OPTIONS = [
   { label: 'Long', value: 'long' },
 ]
 
-const LANGUAGE_OPTIONS = ['English', 'Romanian']
+const LANGUAGE_OPTIONS = ['English', 'Romanian', 'Hungarian']
 const AUDIENCE_OPTIONS = ['Middle School', 'High-School', 'University']
 const EFFORT_OPTIONS = [
   { label: 'Low', value: 'low' },
